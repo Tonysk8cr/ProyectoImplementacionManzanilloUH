@@ -65,6 +65,7 @@ public static class DependencyInjection
                 o.SlidingExpiration = true;
                 o.Cookie.HttpOnly = true;
                 o.Cookie.SameSite = SameSiteMode.Lax;
+                o.Events.OnValidatePrincipal = CookieSession.ValidateAsync; // logout y suspensión cortan copias de la cookie
             })
             .AddJwtBearer(o =>
             {

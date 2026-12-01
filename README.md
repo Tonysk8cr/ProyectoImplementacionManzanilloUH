@@ -529,6 +529,7 @@ Despues de cada despliegue, verifica http://manzanillouhnet.somee.com/health.
 |---|---|
 | [`proyecto_de_implementaci_n_sprint_1.md`](proyecto_de_implementaci_n_sprint_1.md) | Enunciado del Sprint 1 del curso |
 | [`docs/DIAGRAMA_BASE_DATOS.md`](docs/DIAGRAMA_BASE_DATOS.md) | Diagrama de la base de datos |
+| [`docs/CONVENCION-IDENTIFICACION.md`](docs/CONVENCION-IDENTIFICACION.md) | Convención de IDs de work items y mapa de commits ambiguos |
 | [`docs/IMPLEMENTACION-BACKLOG.md`](docs/IMPLEMENTACION-BACKLOG.md) | Estado de implementacion del backlog |
 | [`docs/REVISION-PBIS-SPRINT-2.md`](docs/REVISION-PBIS-SPRINT-2.md) | Revision de PBIs del Sprint 2 |
 | [`docs/PBI-05-GestionCitas.md`](docs/PBI-05-GestionCitas.md) | PBI-05: gestion de citas |

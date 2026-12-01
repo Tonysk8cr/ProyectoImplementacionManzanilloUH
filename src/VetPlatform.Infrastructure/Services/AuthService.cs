@@ -21,6 +21,8 @@ public class AuthService : IAuthService
     private readonly TimeProvider _time;
     private readonly IValidator<RegisterUserCommand> _registerValidator;
     private readonly IValidator<LoginCommand> _loginValidator;
+    /// <summary>Hash con el mismo costo que <see cref="PasswordHasher"/>; nunca coincide con una contraseña real.</summary>
+    private static readonly string DummyHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString(), workFactor: 11);
 
     public AuthService(IUserRepository users, IUnitOfWork uow, IPasswordHasher hasher, JwtTokenGenerator jwt, IAuditService audit,
         ICurrentUserService current, TimeProvider time, IValidator<RegisterUserCommand> registerValidator, IValidator<LoginCommand> loginValidator)
@@ -56,7 +58,8 @@ public class AuthService : IAuthService
         var v = await _loginValidator.ValidateAsync(cmd, ct);
         if (!v.IsValid) return Result<LoginResponse>.Invalid(v.Errors.Select(e => e.ErrorMessage).ToArray());
         var user = await _users.GetByEmailAsync(cmd.Email.Trim(), ct);
-        if (user == null || !_hasher.Verify(cmd.Password, user.PasswordHash))
+        // Con un correo inexistente también se ejecuta bcrypt, para que el tiempo de respuesta no revele qué correos existen.
+        if (!_hasher.Verify(cmd.Password, user?.PasswordHash ?? DummyHash) || user == null)
             return Result<LoginResponse>.Fail(ErrorType.Unauthorized, "Credenciales inválidas.");
         if (user.IsSuspended)
         {
@@ -66,7 +69,18 @@ public class AuthService : IAuthService
         var (token, expiry) = _jwt.Generate(user);
         await _audit.LogAsync(user.Id, AuditAction.Login, "User", user.Id.ToString(), null, AuditLog.Results.Allowed, null, ct);
         var roles = user.ActiveRoles.Select(r => r.Role.ToString()).Distinct().ToList();
-        return Result<LoginResponse>.Ok(new LoginResponse(token, expiry, user.Id, roles, user.FullName, user.Email));
+        return Result<LoginResponse>.Ok(new LoginResponse(token, expiry, user.Id, roles, user.FullName, user.Email, CookieSession.StampOf(user)));
+    }
+
+    public async Task LogoutAsync(Guid userId, CancellationToken ct = default)
+    {
+        var user = await _users.GetWithRolesAsync(userId, ct);
+        if (user == null) return;
+        // Cambiar el sello invalida toda cookie emitida antes (ver CookieSession); +1 tick por si el reloj no avanzó.
+        var now = _time.GetUtcNow();
+        user.UpdatedAt = now > user.UpdatedAt ? now : user.UpdatedAt.AddTicks(1);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.LogAsync(user.Id, AuditAction.Logout, "User", user.Id.ToString(), null, AuditLog.Results.Allowed, null, ct);
     }
 
     public async Task<Result<UserDto>> SuspendAsync(SuspendUserCommand cmd, CancellationToken ct = default)
