@@ -2,7 +2,7 @@
 -- VetPlatform - DATOS DE PRUEBA (SQL Server / Somee)
 -- Idempotente: crea cada cuenta solo si su correo no existe y cada
 -- registro solo si no existe. Se puede ejecutar varias veces.
--- Ejecutar DESPUES de database/somee-schema.sql.
+-- Ejecutar DESPUES de database/DatabaseSchema.sql.
 -- Contrasena de las cuentas: ver database/CUENTAS_PRUEBA.local.md
 -- (archivo local, ignorado por git). Hash BCrypt factor 11.
 -- =====================================================================
