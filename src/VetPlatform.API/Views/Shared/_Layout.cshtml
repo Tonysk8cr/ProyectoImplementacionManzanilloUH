@@ -39,6 +39,14 @@
                     {
                         <a asp-controller="ClinicAppointments" asp-action="Index" aria-current="@(IsCurrent("ClinicAppointments") ? "page" : null)">Gestión de citas</a>
                     }
+                    @if (User.IsInRole("EmergencyVet"))
+                    {
+                        <a asp-controller="EmergencyCare" asp-action="Index" aria-current="@(IsCurrent("EmergencyCare") ? "page" : null)">Urgencias</a>
+                    }
+                    @if (User.IsInRole("PlatformAdmin"))
+                    {
+                        <a asp-controller="Reports" asp-action="Index" aria-current="@(IsCurrent("Reports") ? "page" : null)">Reportes</a>
+                    }
                     <span class="nav-user" title="@User.Identity.Name">@User.Identity.Name</span>
                     <form asp-controller="Account" asp-action="Logout" method="post" class="inline-form">
                         <button type="submit" class="btn btn-link">Cerrar sesión</button>

@@ -1,0 +1,22 @@
+@model EmergencyAttendanceViewModel
+@{ ViewData["Title"] = "Registrar atención de urgencia"; var access = Model.Access!; var active = access.Status == "Active"; }
+<div class="page-header"><div><h1>Atención de urgencia@(Model.Pet is null ? "" : $": {Model.Pet.Name}")</h1>
+    <p class="lead">Acceso @(active ? "vigente" : "no vigente") · vence @access.ExpiresAt.ToOffset(TimeSpan.FromHours(-6)).ToString("dd/MM/yyyy HH:mm") (hora de Costa Rica)</p></div>
+    @if (active) { <a class="btn" asp-controller="Pets" asp-action="Details" asp-route-id="@access.PetId">Ver expediente</a> }
+</div>
+<div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+@if (!active)
+{
+    <div class="empty-state" role="status"><p>El acceso urgente ya no está vigente. Solicita uno nuevo para registrar la atención.</p>
+        <a class="btn" asp-action="Index">Volver a urgencias</a></div>
+}
+else
+{
+    <form asp-action="Attend" asp-route-id="@access.Id" method="post" class="card">
+        <div class="form-group"><label asp-for="AttendanceDate">Fecha y hora de la atención</label><input asp-for="AttendanceDate" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required /><span asp-validation-for="AttendanceDate" class="field-error"></span></div>
+        <div class="form-group"><label asp-for="Findings">Hallazgos</label><textarea asp-for="Findings" rows="4" maxlength="4000" required></textarea><span asp-validation-for="Findings" class="field-error"></span></div>
+        <div class="form-group"><label asp-for="Actions">Acciones realizadas</label><textarea asp-for="Actions" rows="4" maxlength="4000" required></textarea><span asp-validation-for="Actions" class="field-error"></span></div>
+        <div class="form-group"><label asp-for="Instructions">Indicaciones (opcional)</label><textarea asp-for="Instructions" rows="3" maxlength="4000"></textarea></div>
+        <button class="btn btn-primary" type="submit">Registrar atención</button>
+    </form>
+}

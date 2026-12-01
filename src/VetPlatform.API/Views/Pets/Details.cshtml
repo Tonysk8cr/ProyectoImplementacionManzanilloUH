@@ -24,9 +24,13 @@
     {
         <a class="btn" asp-action="Index">Volver a mis mascotas</a>
     }
-    else
+    else if (User.IsInRole("AttendingVet"))
     {
         <a class="btn" asp-action="Patients">Volver a mis pacientes</a>
+    }
+    else if (User.IsInRole("EmergencyVet"))
+    {
+        <a class="btn" asp-controller="EmergencyCare" asp-action="Index">Volver a urgencias</a>
     }
 </div>
 

@@ -134,6 +134,7 @@ public static class DependencyInjection
         services.AddScoped<IClinicAppointmentService, ClinicAppointmentService>();
         services.AddScoped<IAppointmentOperationsService, AppointmentOperationsService>();
         services.AddScoped<IReminderService, ReminderService>();
+        services.AddScoped<VetPlatform.Application.Features.Reports.IReportService, ReportService>();
         return services;
     }
 }

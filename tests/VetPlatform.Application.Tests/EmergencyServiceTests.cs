@@ -74,6 +74,40 @@ public class EmergencyServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Get_access_returns_own_access_hides_others_and_reports_expiration()
+    {
+        var s = await ClinicalScenario.CreateAsync(_f);
+        var er = await _f.SeedUserAsync(UserRole.EmergencyVet);
+        var other = await _f.SeedUserAsync(UserRole.EmergencyVet);
+        var access = await _f.RunAs<IEmergencyService, Result<EmergencyAccessDto>>(er, Er, svc =>
+            svc.RequestAccessAsync(new RequestEmergencyAccessCommand(s.PetId, er, "Convulsiones al ingreso")));
+
+        var own = await _f.RunAs<IEmergencyService, Result<EmergencyAccessDto>>(er, Er, svc => svc.GetAccessAsync(access.Value!.Id));
+        own.Value!.Status.Should().Be("Active");
+        (await _f.RunAs<IEmergencyService, Result<EmergencyAccessDto>>(other, Er, svc => svc.GetAccessAsync(access.Value!.Id)))
+            .ErrorType.Should().Be(ErrorType.NotFound);
+        (await _f.RunAs<IEmergencyService, Result<EmergencyAccessDto>>(s.OwnerId, new[] { UserRole.PetOwner }, svc => svc.GetAccessAsync(access.Value!.Id)))
+            .ErrorType.Should().Be(ErrorType.NotFound);
+
+        _f.Clock.Advance(TimeSpan.FromMinutes(121));
+        (await _f.RunAs<IEmergencyService, Result<EmergencyAccessDto>>(er, Er, svc => svc.GetAccessAsync(access.Value!.Id))).Value!.Status.Should().Be("Expired");
+        using var scope = _f.NewScope();
+        (await _f.Get<AppDbContext>(scope).EmergencyAccesses.SingleAsync(a => a.Id == access.Value!.Id)).Status.Should().Be(EmergencyAccessStatus.Expired);
+    }
+
+    [Fact]
+    public async Task Short_reason_is_rejected_and_no_access_is_created()
+    {
+        var s = await ClinicalScenario.CreateAsync(_f);
+        var er = await _f.SeedUserAsync(UserRole.EmergencyVet);
+        var r = await _f.RunAs<IEmergencyService, Result<EmergencyAccessDto>>(er, Er, svc =>
+            svc.RequestAccessAsync(new RequestEmergencyAccessCommand(s.PetId, er, "corto")));
+        r.ErrorType.Should().Be(ErrorType.Validation);
+        using var scope = _f.NewScope();
+        (await _f.Get<AppDbContext>(scope).EmergencyAccesses.AnyAsync()).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Attendance_is_registered_with_notifications_to_owner_and_regente_then_dispatched()
     {
         var s = await ClinicalScenario.CreateAsync(_f);
