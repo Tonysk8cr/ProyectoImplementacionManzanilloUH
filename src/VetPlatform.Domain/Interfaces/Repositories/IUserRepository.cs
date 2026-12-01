@@ -16,4 +16,5 @@ public interface IUserRepository : IBaseRepository<User>
     Task<User?> GetWithRolesAsync(Guid id, CancellationToken ct = default);
     Task<bool> EmailExistsAsync(string email, CancellationToken ct = default);
     Task AddRoleAsync(UserRoleAssignment assignment, CancellationToken ct = default);
+    Task<IReadOnlyList<User>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken ct = default);
 }

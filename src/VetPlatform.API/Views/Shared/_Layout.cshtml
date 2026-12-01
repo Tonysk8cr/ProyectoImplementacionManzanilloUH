@@ -34,6 +34,8 @@
                         <a asp-controller="Appointments" asp-action="Index" aria-current="@(IsCurrent("Appointments") ? "page" : null)">Agendar Cita</a>
                         <a asp-controller="OwnerProfile" asp-action="Index" aria-current="@(IsCurrent("OwnerProfile") ? "page" : null)">Mi perfil</a>
                         <a asp-controller="MyReminders" asp-action="Index" aria-current="@(IsCurrent("MyReminders") ? "page" : null)">Recordatorios</a>
+                        <a asp-controller="Marketplace" asp-action="Index" aria-current="@(IsCurrent("Marketplace") ? "page" : null)">Tienda</a>
+                        <a asp-controller="MyOrders" asp-action="Index" aria-current="@(IsCurrent("MyOrders") ? "page" : null)">Mis pedidos</a>
                     }
                     @if (isStaff)
                     {
@@ -46,6 +48,11 @@
                     @if (User.IsInRole("PlatformAdmin"))
                     {
                         <a asp-controller="Reports" asp-action="Index" aria-current="@(IsCurrent("Reports") ? "page" : null)">Reportes</a>
+                        <a asp-controller="StoreAdministration" asp-action="Index" aria-current="@(IsCurrent("StoreAdministration") ? "page" : null)">Tiendas</a>
+                    }
+                    @if (User.IsInRole("StoreOperator"))
+                    {
+                        <a asp-controller="StoreManagement" asp-action="Index" aria-current="@(IsCurrent("StoreManagement") || IsCurrent("StoreOrders") ? "page" : null)">Mi tienda</a>
                     }
                     <span class="nav-user" title="@User.Identity.Name">@User.Identity.Name</span>
                     <form asp-controller="Account" asp-action="Logout" method="post" class="inline-form">

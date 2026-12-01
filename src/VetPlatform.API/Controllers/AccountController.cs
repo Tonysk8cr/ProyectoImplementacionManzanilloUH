@@ -134,6 +134,7 @@ public class AccountController : MvcControllerBase
         if (session.Roles.Contains(nameof(UserRole.PetOwner))) return RedirectToAction("Index", "Pets");
         if (session.Roles.Any(r => r is nameof(UserRole.PlatformAdmin) or nameof(UserRole.ClinicAdmin) or nameof(UserRole.AttendingVet) or nameof(UserRole.EmergencyVet) or nameof(UserRole.ExternalVet)))
             return RedirectToAction("Index", "ClinicAppointments");
+        if (session.Roles.Contains(nameof(UserRole.StoreOperator))) return RedirectToAction("Index", "StoreManagement");
         return RedirectToAction("Index", "Home");
     }
 

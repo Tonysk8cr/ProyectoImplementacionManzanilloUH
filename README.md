@@ -204,7 +204,7 @@ La base de Somee la administra Anthony mediante scripts SQL. No es necesario eje
 | Script | Uso |
 |---|---|
 | `DatabaseSchema.sql` | Esquema completo, idempotente. Generado con `dotnet ef migrations script --idempotent` |
-| `TestObjects.sql` | Datos de prueba: 8 cuentas `@vetdemo.test`, una clinica, mascotas, consultas, recetas y adenda. Idempotente |
+| `TestObjects.sql` | Datos de prueba: 9 cuentas `@vetdemo.test` (incluye operador de tienda), una tienda con 4 productos, una clinica, mascotas, consultas, recetas y adenda. Idempotente |
 | `PBI05_Citas.sql` | Actualizacion aditiva: motivo de cita y campos de recordatorio |
 | `BacklogCompletion.sql` | Actualizacion aditiva: tabla de vacunas y columnas restantes del backlog |
 
@@ -284,6 +284,7 @@ VALUES (NEWID(), '<userId>', 'PlatformAdmin', NULL, SYSDATETIMEOFFSET(), NULL, 0
 | `maria.lopez@vetdemo.test` | PetOwner |
 | `carlos.rojas@vetdemo.test` | PetOwner |
 | `ana.vargas@vetdemo.test` | PetOwner |
+| `tienda@vetdemo.test` | StoreOperator (Tienda Patitas Manzanillo) |
 
 La contrasena de estas cuentas **no esta en el repositorio**: pidela en el grupo privado.
 
@@ -356,6 +357,23 @@ Todas las paginas exigen sesion salvo las marcadas como publicas. Las rutas sigu
 | POST | `/ClinicAdministration/AddMember` | PlatformAdmin, ClinicAdmin | Agregar miembro |
 | POST | `/ClinicAdministration/RemoveMember` | PlatformAdmin, ClinicAdmin | Quitar miembro |
 
+### Marketplace (Feature #16, ver [`docs/F16-MARKETPLACE.md`](docs/F16-MARKETPLACE.md))
+| Metodo | Ruta | Rol | Descripcion |
+|---|---|---|---|
+| GET | `/StoreAdministration` | PlatformAdmin | Tiendas registradas; suspender o reactivar (M1) |
+| GET/POST | `/StoreAdministration/Create` | PlatformAdmin | Crear tienda y la cuenta de su operador (M1) |
+| GET | `/StoreManagement` | StoreOperator | Mis tiendas (redirige a la tienda si solo hay una) |
+| GET | `/StoreManagement/Products?storeId={id}` | StoreOperator | Productos con stock en bodega, reservado y disponible (M2) |
+| GET/POST | `/StoreManagement/CreateProduct?storeId={id}`, `/StoreManagement/EditProduct/{id}` | StoreOperator | Crear o editar producto (M2) |
+| POST | `/StoreManagement/Publish` | StoreOperator | Publicar o despublicar (M2) |
+| GET/POST | `/StoreManagement/Inventory/{id}` | StoreOperator | Movimientos de inventario e historial (M3) |
+| GET | `/StoreOrders?storeId={id}`, `/StoreOrders/Details/{id}` | StoreOperator | Pedidos de la tienda (M5) |
+| POST | `/StoreOrders/Accept/{id}`, `/StoreOrders/Reject/{id}`, `/StoreOrders/SetStatus/{id}` | StoreOperator | Aceptar, rechazar (con motivo) o avanzar un pedido (M5) |
+| GET | `/Marketplace`, `/Marketplace/Store/{id}` | PetOwner | Tiendas activas y catálogo (M4) |
+| POST | `/Marketplace/Order/{id}` | PetOwner | Hacer pedido (M4) |
+| GET | `/MyOrders`, `/MyOrders/Details/{id}` | PetOwner | Mis pedidos (M6) |
+| POST | `/MyOrders/Cancel/{id}` | PetOwner | Cancelar pedido pendiente (M6) |
+
 ---
 
 ## 10. Endpoints de la API REST
@@ -416,7 +434,7 @@ Todos los endpoints estan bajo `/api`, intercambian JSON y exigen sesion. Los er
 | POST | `/api/orders` | PetOwner | Crear pedido (201). Header opcional `Idempotency-Key` |
 | GET | `/api/orders/{id}` | Autenticado | Obtener pedido |
 | POST | `/api/orders/{id}/accept` | StoreOperator | Aceptar pedido |
-| POST | `/api/orders/{id}/reject` | StoreOperator | Rechazar pedido. Cuerpo: `{ "reason" }` |
+| POST | `/api/orders/{id}/reject` | StoreOperator | Rechazar pedido. Cuerpo: `{ "reason" }` (obligatorio) |
 | POST | `/api/orders/{id}/status` | StoreOperator | Cambiar estado. Cuerpo: `{ "status" }` |
 
 ### Auditoria
@@ -437,8 +455,8 @@ Las pruebas no usan Somee: las de servicios corren en SQLite en memoria y las we
 
 | Proyecto | Tipo | Resultado esperado |
 |---|---|---|
-| `tests/VetPlatform.Application.Tests` | Pruebas de servicios: clinico, emergencias, agenda, recordatorios, marketplace, registro de propietarios, migraciones | `Passed! - Failed: 0, Passed: 79` |
-| `tests/VetPlatform.Web.Tests` | Integracion web: navegacion, flujos completos, citas, historial clinico, health check | `Passed! - Failed: 0, Passed: 45` |
+| `tests/VetPlatform.Application.Tests` | Pruebas de servicios: clinico, emergencias, agenda, recordatorios, marketplace, registro de propietarios, migraciones | `Passed! - Failed: 0, Passed: 141` |
+| `tests/VetPlatform.Web.Tests` | Integracion web: navegacion, flujos completos, citas, historial clinico, urgencias, reportes, marketplace, health check | `Passed! - Failed: 0, Passed: 96` |
 
 Filtrar por grupo:
 ```powershell
@@ -535,6 +553,8 @@ Despues de cada despliegue, verifica http://manzanillouhnet.somee.com/health.
 |---|---|
 | [`proyecto_de_implementaci_n_sprint_1.md`](proyecto_de_implementaci_n_sprint_1.md) | Enunciado del Sprint 1 del curso |
 | [`docs/DIAGRAMA_BASE_DATOS.md`](docs/DIAGRAMA_BASE_DATOS.md) | Diagrama de la base de datos |
+| [`docs/T19-ALCANCE.md`](docs/T19-ALCANCE.md) | Alcance de reportes, indicadores, emergencias y marketplace |
+| [`docs/F16-MARKETPLACE.md`](docs/F16-MARKETPLACE.md) | Feature #16 Marketplace: PBIs M1–M6, pruebas y revision de seguridad |
 | [`docs/CONVENCION-IDENTIFICACION.md`](docs/CONVENCION-IDENTIFICACION.md) | Convención de IDs de work items y mapa de commits ambiguos |
 | [`docs/IMPLEMENTACION-BACKLOG.md`](docs/IMPLEMENTACION-BACKLOG.md) | Estado de implementacion del backlog |
 | [`docs/REVISION-PBIS-SPRINT-2.md`](docs/REVISION-PBIS-SPRINT-2.md) | Revision de PBIs del Sprint 2 |

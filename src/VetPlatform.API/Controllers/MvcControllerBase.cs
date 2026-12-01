@@ -14,6 +14,12 @@ public abstract class MvcControllerBase : Controller
     protected Guid? CurrentUserId =>
         Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
 
+    /// <summary>Código HTTP de una página que se vuelve a mostrar con el error del servicio.</summary>
+    protected static int StatusFor(ErrorType type) => type switch
+    {
+        ErrorType.NotFound => 404, ErrorType.Forbidden => 403, ErrorType.Conflict => 409, _ => 400,
+    };
+
     protected void AddErrors<T>(Result<T> result)
     {
         foreach (var error in result.Errors)

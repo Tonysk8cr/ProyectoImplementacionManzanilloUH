@@ -213,6 +213,12 @@ h2 {
 .status-cancelled { background: #fff0f0; color: #9b2c2c; }
 .status-completed { background: #e8f7ee; color: #22543d; }
 .status-noshow { background: #fff7df; color: #79540a; }
+/* Marketplace: estados de pedido */
+.status-pending { background: #fff7df; color: #79540a; }
+.status-accepted, .status-inpreparation { background: #ebf4ff; color: #234e8a; }
+.status-delivered { background: #e8f7ee; color: #22543d; }
+.status-rejected { background: #fff0f0; color: #9b2c2c; }
+.order-notes { white-space: pre-line; }
 .summary-fields { display: grid; grid-template-columns: minmax(110px, .3fr) minmax(0, 1fr); gap: .9rem 1rem; margin: 1rem 0 1.5rem; }
 .summary-fields dt { color: var(--muted); font-size: .9rem; }
 .summary-fields dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }

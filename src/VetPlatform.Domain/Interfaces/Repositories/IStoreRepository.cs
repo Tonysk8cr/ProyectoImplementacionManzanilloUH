@@ -13,4 +13,5 @@ namespace VetPlatform.Domain.Interfaces.Repositories;
 public interface IStoreRepository : IBaseRepository<Store>
 {
     Task<IReadOnlyList<Store>> GetByOperatorAsync(Guid operatorUserId, CancellationToken ct = default);
+    Task<IReadOnlyList<Store>> GetAllAsync(bool activeOnly, CancellationToken ct = default);
 }

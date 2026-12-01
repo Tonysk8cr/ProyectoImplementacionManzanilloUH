@@ -1,0 +1,15 @@
+@model IReadOnlyList<VetPlatform.Application.Features.Marketplace.OrderDto>
+@using VetPlatform.Application.Features.Marketplace
+@{ ViewData["Title"] = "Mis pedidos"; }
+<div class="page-header"><h1>Mis pedidos</h1><a class="btn btn-primary" asp-controller="Marketplace" asp-action="Index">Ir a la tienda</a></div>
+@if (Model.Count == 0)
+{
+    <div class="empty-state" role="status"><p>Aún no has hecho pedidos.</p></div>
+}
+<div class="grid">@foreach (var o in Model)
+{
+    <article class="card"><span class="badge status-@o.Status.ToLowerInvariant()">@OrderStatusText.Label(o.Status)</span>
+        <h2>@o.StoreName</h2><p>@o.CreatedAt.ToOffset(TimeSpan.FromHours(-6)).ToString("dd/MM/yyyy HH:mm") (Costa Rica)</p>
+        <p>@o.Items.Sum(i => i.Quantity) unidad(es) · @Money.Crc(o.Total)</p>
+        <a class="btn" asp-action="Details" asp-route-id="@o.Id">Ver pedido</a></article>
+}</div>
