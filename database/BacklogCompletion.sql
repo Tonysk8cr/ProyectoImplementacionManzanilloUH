@@ -1,4 +1,4 @@
--- Actualización aditiva para Somee administrado mediante scripts SQL.
+﻿-- Actualización aditiva para Somee administrado mediante scripts SQL.
 -- No agrega usuarios, citas, horarios ni registros clínicos de prueba.
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;

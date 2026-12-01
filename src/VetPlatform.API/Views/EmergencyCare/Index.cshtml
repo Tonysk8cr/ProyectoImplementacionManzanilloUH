@@ -1,0 +1,24 @@
+@model EmergencyLookupViewModel
+@{ ViewData["Title"] = "Urgencias"; }
+<div class="page-header"><div><h1>Atención de urgencias</h1><p class="lead">Identifica la mascota por su código QR y solicita un acceso temporal y justificado a su expediente.</p></div></div>
+<div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+<form asp-action="Index" method="get" class="card">
+    <div class="form-group"><label for="code">Código QR o identificador de la mascota</label><input id="code" name="code" value="@Model.Code" required autocomplete="off" /></div>
+    <button class="btn btn-primary" type="submit">Buscar mascota</button>
+</form>
+@if (Model.Pet is { } pet)
+{
+    <section class="card" aria-labelledby="pet-summary">
+        <h2 id="pet-summary">@pet.Name</h2>
+        <p>@pet.Species@(string.IsNullOrEmpty(pet.Breed) ? "" : $" · {pet.Breed}")</p>
+        <p>@(pet.HasAttendingVet ? "Tiene veterinario regente: será notificado de la atención." : "No tiene veterinario regente asignado.")</p>
+        <form asp-action="RequestAccess" method="post">
+            <input type="hidden" name="code" value="@Model.Code" />
+            <div class="form-group"><label asp-for="Reason">Motivo del acceso urgente</label>
+                <textarea asp-for="Reason" rows="3" maxlength="500" required></textarea>
+                <span asp-validation-for="Reason" class="field-error"></span>
+                <span class="field-hint">El acceso vence automáticamente y el propietario es notificado.</span></div>
+            <button class="btn btn-primary" type="submit">Solicitar acceso urgente</button>
+        </form>
+    </section>
+}

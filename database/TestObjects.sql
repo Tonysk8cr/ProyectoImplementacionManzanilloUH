@@ -1,4 +1,4 @@
--- =====================================================================
+﻿-- =====================================================================
 -- VetPlatform - DATOS DE PRUEBA (SQL Server / Somee)
 -- Idempotente: crea cada cuenta solo si su correo no existe y cada
 -- registro solo si no existe. Se puede ejecutar varias veces.

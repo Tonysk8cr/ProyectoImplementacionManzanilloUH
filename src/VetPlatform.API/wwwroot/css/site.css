@@ -548,3 +548,5 @@ h2 {
     .summary-fields { grid-template-columns: 1fr; gap: .2rem; }
     .summary-fields dd { margin-bottom: .8rem; }
 }
+.stat-label { margin: 0; font-size: .95rem; font-weight: 600; color: var(--muted); }
+.stat-value { margin: .4rem 0 0; font-size: 2.5rem; font-weight: 700; line-height: 1.1; color: var(--text); font-variant-numeric: tabular-nums; }

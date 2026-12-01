@@ -2,7 +2,7 @@
 @{ ViewData["Title"] = "Tablero de indicadores"; }
 <div class="page-header"><div><h1>Tablero de indicadores</h1><p class="lead">Datos actuales del sistema. Recarga la página para actualizarlos.</p></div><a class="btn" asp-action="Attentions">Reporte de atenciones</a></div>
 <div class="grid">
-    <div class="card"><h2>Citas atendidas</h2><p class="lead" data-indicator="completed">@Model.CompletedAppointments</p></div>
-    <div class="card"><h2>Citas pendientes</h2><p class="lead" data-indicator="pending">@Model.PendingAppointments</p></div>
-    <div class="card"><h2>Mascotas activas</h2><p class="lead" data-indicator="active-pets">@Model.ActivePets</p></div>
+    <div class="card"><h2 class="stat-label">Citas atendidas</h2><p class="stat-value" data-indicator="completed">@Model.CompletedAppointments</p></div>
+    <div class="card"><h2 class="stat-label">Citas pendientes</h2><p class="stat-value" data-indicator="pending">@Model.PendingAppointments</p></div>
+    <div class="card"><h2 class="stat-label">Mascotas activas</h2><p class="stat-value" data-indicator="active-pets">@Model.ActivePets</p></div>
 </div>

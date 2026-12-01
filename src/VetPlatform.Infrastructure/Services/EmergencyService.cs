@@ -72,6 +72,17 @@ public class EmergencyService : IEmergencyService
         return Result<EmergencyAccessDto>.Ok(access.ToDto());
     }
 
+    public async Task<Result<EmergencyAccessDto>> GetAccessAsync(Guid accessId, CancellationToken ct = default)
+    {
+        var access = await _accesses.GetByIdAsync(accessId, ct);
+        // Another vet's access is reported as missing so ids cannot be probed.
+        if (access == null || access.VetUserId != Actor || !_user.IsInRole(UserRole.EmergencyVet))
+            return Result<EmergencyAccessDto>.NotFound("Acceso urgente no encontrado.");
+        var wasActive = access.Status == EmergencyAccessStatus.Active;
+        if (!access.IsValidAt(_time.GetUtcNow()) && wasActive) await _uow.SaveChangesAsync(ct); // persist the Expired transition
+        return Result<EmergencyAccessDto>.Ok(access.ToDto());
+    }
+
     public async Task<Result<EmergencyAttendanceDto>> RegisterAttendanceAsync(RegisterEmergencyAttendanceCommand cmd, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(cmd.Findings) || string.IsNullOrWhiteSpace(cmd.Actions))

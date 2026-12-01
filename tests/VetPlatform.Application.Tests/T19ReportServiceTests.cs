@@ -62,6 +62,30 @@ public class T19ReportServiceTests : IDisposable
         (await Report(new(new DateOnly(2026, 10, 10), new DateOnly(2026, 10, 10)))).Value.Should().ContainSingle(r => r.Pet == "Michi");
     }
 
+    [Fact] // CA01 + CA02: real emergency flow stores EmergencyAttendances, not Consultations
+    public async Task Report_includes_attendances_registered_through_the_real_emergency_flow()
+    {
+        var s = await ClinicalScenario.CreateAsync(_f);
+        var er = await _f.SeedUserAsync(UserRole.EmergencyVet);
+        var access = await _f.RunAs<VetPlatform.Application.Features.Emergency.IEmergencyService, Result<VetPlatform.Application.Features.Emergency.EmergencyAccessDto>>(er, new[] { UserRole.EmergencyVet },
+            svc => svc.RequestAccessAsync(new(s.PetId, er, "Atropellamiento, requiere historial")));
+        var localAt = new DateTimeOffset(2026, 10, 25, 22, 0, 0, Cr);
+        (await _f.RunAs<VetPlatform.Application.Features.Emergency.IEmergencyService, Result<VetPlatform.Application.Features.Emergency.EmergencyAttendanceDto>>(er, new[] { UserRole.EmergencyVet },
+            svc => svc.RegisterAttendanceAsync(new(access.Value!.Id, localAt, "Fractura", "Inmovilización", null)))).Success.Should().BeTrue();
+        await Admin();
+
+        var oct = await Report(new(new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31)));
+        var row = oct.Value.Should().ContainSingle().Subject;
+        row.SourceType.Should().Be(Consultation.SourceTypes.Emergency);
+        row.Pet.Should().Be("Firulais"); row.Species.Should().Be("Perro"); row.AttendanceDate.Should().Be(localAt);
+        (await Report(new(new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31), VetUserId: er))).Value.Should().ContainSingle();
+        (await Report(new(new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31), VetUserId: s.VetId))).Value.Should().BeEmpty();
+        (await Report(new(new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31), Species: "Gato"))).Value.Should().BeEmpty();
+        (await Report(new(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)))).Value.Should().BeEmpty();
+        using var scope = _f.NewScope();
+        (await _f.Get<IReportService>(scope).GetFilterOptionsAsync()).Value!.Vets.Should().ContainSingle(v => v.Id == er);
+    }
+
     [Fact] // CA02
     public async Task Filters_by_vet_and_species_return_only_matching_rows()
     {
@@ -120,6 +144,23 @@ public class T19ReportServiceTests : IDisposable
         (await svc.GetAttentionsAsync(new(new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31)))).ErrorType.Should().Be(ErrorType.Forbidden);
         (await svc.GetFilterOptionsAsync()).ErrorType.Should().Be(ErrorType.Forbidden);
         (await svc.GetDashboardAsync()).ErrorType.Should().Be(ErrorType.Forbidden);
+    }
+
+    [Fact] // security: bulk reads and denials leave an audit trail without clinical content
+    public async Task Report_reads_and_denials_are_audited_with_metadata_only()
+    {
+        await SeedAttentions();
+        var admin = await Admin();
+        await Report(new(new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31), Species: "Perro"));
+        var clinicAdmin = await _f.SeedUserAsync(UserRole.ClinicAdmin);
+        _f.CurrentUser.As(clinicAdmin, UserRole.ClinicAdmin);
+        await Report(new(new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31)));
+
+        using var s = _f.NewScope();
+        var logs = _f.Get<AppDbContext>(s).AuditLogs.Where(a => a.ResourceType == "AttentionReport").ToList();
+        logs.Should().ContainSingle(a => a.ActorUserId == admin && a.Action == AuditAction.Read && a.Context!.Contains("species=Perro") && a.Context.Contains("rows=2"));
+        logs.Should().ContainSingle(a => a.ActorUserId == clinicAdmin && a.Action == AuditAction.AccessDenied);
+        logs.Should().NotContain(a => a.Context != null && a.Context.Contains("Firulais"));
     }
 
     [Fact] // #60 CA03

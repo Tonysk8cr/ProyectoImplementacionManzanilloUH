@@ -344,6 +344,9 @@ Todas las paginas exigen sesion salvo las marcadas como publicas. Las rutas sigu
 | GET | `/ClinicAppointments` | PlatformAdmin, ClinicAdmin, AttendingVet, EmergencyVet, ExternalVet | Agenda de la clinica (filtros: clinica, fecha, estado) |
 | GET | `/ClinicAppointments/Details/{id}` | Igual | Detalle de cita |
 | POST | `/ClinicAppointments/ChangeStatus/{id}` | Igual | Cambiar estado de la cita |
+| GET | `/EmergencyCare?code={qr}` | EmergencyVet | Urgencias: identificar mascota por QR (resumen mínimo) |
+| POST | `/EmergencyCare/RequestAccess` | EmergencyVet verificado | Solicitar acceso urgente temporal (motivo obligatorio) |
+| GET/POST | `/EmergencyCare/Attend/{accessId}` | EmergencyVet (dueño del acceso vigente) | Registrar atención de urgencia |
 | GET | `/Reports` | PlatformAdmin | Tablero de indicadores: citas atendidas, pendientes y mascotas activas (PBI #60) |
 | GET | `/Reports/Attentions?from=&to=&vetId=&species=` | PlatformAdmin | Reporte de atenciones por periodo (PBI #59) |
 | GET | `/Reports/Export?from=&to=&vetId=&species=` | PlatformAdmin | Exportar el reporte a CSV |
@@ -508,7 +511,7 @@ Despues de cada despliegue, verifica http://manzanillouhnet.somee.com/health.
 | `MSB3027`/`MSB3021` archivo bloqueado | La app sigue ejecutandose | Detenla (Shift+F5) y vuelve a compilar |
 | Falla `Migrations_snapshot_matches_the_current_model` | Entidad cambiada sin migracion | Crea la migracion (seccion 6.4) |
 | Error 1934 `QUOTED_IDENTIFIER` al insertar a mano | Tablas con indices filtrados | Empieza el script con `SET QUOTED_IDENTIFIER ON;` (`sqlcmd -I`) |
-| Acentos raros despues de `sqlcmd` | Archivo leido como ANSI | Agrega `-f 65001` |
+| Acentos raros despues de `sqlcmd` (ej. `JosÃ©`) | Archivo leido como ANSI | Los scripts ya llevan BOM UTF-8; si usas otro archivo agrega `-f 65001`. Para reparar datos ya danados: `database/RepairMojibake.sql` |
 | El sitio muestra "Actualizando, vuelve en un minuto" | Despliegue en curso o fallido a medias | Espera; si persiste, revisa la ejecucion en *Actions* y borra `app_offline.htm` por FTP |
 | `POST` a la API devuelve 400 | Falta el token antiforgery | Envia el header `RequestVerificationToken` |
 

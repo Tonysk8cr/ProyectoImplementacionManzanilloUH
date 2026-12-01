@@ -1,7 +1,7 @@
 @model AttentionReportViewModel
 @using VetPlatform.Application.Features.Reports
 @{ ViewData["Title"] = "Reporte de atenciones"; }
-<div class="page-header"><div><h1>Reporte de atenciones</h1><p class="lead">Consultas confirmadas por período. Hora de Costa Rica (UTC-6).</p></div><a class="btn" asp-action="Index">Tablero de indicadores</a></div>
+<div class="page-header"><div><h1>Reporte de atenciones</h1><p class="lead">Consultas confirmadas y atenciones de urgencia por período. Hora de Costa Rica (UTC-6).</p></div><a class="btn" asp-action="Index">Tablero de indicadores</a></div>
 <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
 <form asp-action="Attentions" method="get" class="card">
     <div class="grid">
