@@ -48,6 +48,19 @@ internal static class WebTestHelpers
     public static async Task<HttpClient> RegisterAndLoginAsync(VetPlatformWebFactory factory)
     {
         var client = CreateClient(factory);
+        var email = await RegisterOwnerAsync(client);
+
+        var (loginToken, _) = await GetFormAsync(client, "/Account/Login");
+        var loginResponse = await client.PostAsync("/Account/Login", Form(loginToken,
+            ("Email", email), ("Password", "Secreta1")));
+
+        Assert.Equal(HttpStatusCode.Redirect, loginResponse.StatusCode);
+        return client;
+    }
+
+    /// <summary>Registra un propietario único (contraseña "Secreta1") y devuelve su correo.</summary>
+    public static async Task<string> RegisterOwnerAsync(HttpClient client)
+    {
         var email = $"dueno{Guid.NewGuid():N}@test.com";
 
         // El registro (PBI-01) exige cédula y teléfono; la dirección es opcional.
@@ -62,13 +75,7 @@ internal static class WebTestHelpers
 
         // Si el registro falla, el test lo indica aquí y no recién en el login.
         Assert.Equal(HttpStatusCode.Redirect, registerResponse.StatusCode);
-
-        var (loginToken, _) = await GetFormAsync(client, "/Account/Login");
-        var loginResponse = await client.PostAsync("/Account/Login", Form(loginToken,
-            ("Email", email), ("Password", "Secreta1")));
-
-        Assert.Equal(HttpStatusCode.Redirect, loginResponse.StatusCode);
-        return client;
+        return email;
     }
 
     /// <summary>Cédula aleatoria de 9 dígitos, distinta en cada test (la base en memoria es compartida).</summary>

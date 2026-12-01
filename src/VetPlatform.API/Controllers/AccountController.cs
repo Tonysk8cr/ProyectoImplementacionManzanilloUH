@@ -7,6 +7,7 @@ using VetPlatform.API.ViewModels;
 using VetPlatform.Application.Features.Identity;
 using VetPlatform.Application.Features.Owners;
 using VetPlatform.Domain.Enums;
+using VetPlatform.Infrastructure.Security;
 
 namespace VetPlatform.API.Controllers;
 
@@ -140,6 +141,8 @@ public class AccountController : MvcControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
+        // Invalida la sesión también en el servidor: una copia de la cookie deja de servir (CA06).
+        if (CurrentUserId is { } userId) await _authService.LogoutAsync(userId);
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return RedirectToAction("Index", "Home");
     }
@@ -155,7 +158,8 @@ public class AccountController : MvcControllerBase
         {
             new(ClaimTypes.NameIdentifier, session.UserId.ToString()),
             new(ClaimTypes.Name, session.FullName),
-            new(ClaimTypes.Email, session.Email)
+            new(ClaimTypes.Email, session.Email),
+            new(CookieSession.StampClaim, session.SessionStamp)
         };
         claims.AddRange(session.Roles.Select(role => new Claim(ClaimTypes.Role, role)));
 
