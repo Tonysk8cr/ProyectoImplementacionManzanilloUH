@@ -344,6 +344,9 @@ Todas las paginas exigen sesion salvo las marcadas como publicas. Las rutas sigu
 | GET | `/ClinicAppointments` | PlatformAdmin, ClinicAdmin, AttendingVet, EmergencyVet, ExternalVet | Agenda de la clinica (filtros: clinica, fecha, estado) |
 | GET | `/ClinicAppointments/Details/{id}` | Igual | Detalle de cita |
 | POST | `/ClinicAppointments/ChangeStatus/{id}` | Igual | Cambiar estado de la cita |
+| GET | `/Reports` | PlatformAdmin | Tablero de indicadores: citas atendidas, pendientes y mascotas activas (PBI #60) |
+| GET | `/Reports/Attentions?from=&to=&vetId=&species=` | PlatformAdmin | Reporte de atenciones por periodo (PBI #59) |
+| GET | `/Reports/Export?from=&to=&vetId=&species=` | PlatformAdmin | Exportar el reporte a CSV |
 | GET/POST | `/ClinicAdministration/Create` | PlatformAdmin | Crear clinica |
 | GET/POST | `/ClinicAdministration/CreateVet` | PlatformAdmin | Crear cuenta de veterinario |
 | GET | `/ClinicAdministration/Members?clinicId={id}` | PlatformAdmin, ClinicAdmin | Miembros de la clinica |

@@ -1,0 +1,41 @@
+@model AttentionReportViewModel
+@using VetPlatform.Application.Features.Reports
+@{ ViewData["Title"] = "Reporte de atenciones"; }
+<div class="page-header"><div><h1>Reporte de atenciones</h1><p class="lead">Consultas confirmadas por período. Hora de Costa Rica (UTC-6).</p></div><a class="btn" asp-action="Index">Tablero de indicadores</a></div>
+<div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+<form asp-action="Attentions" method="get" class="card">
+    <div class="grid">
+        <div class="form-group"><label asp-for="From">Desde</label><input asp-for="From" type="date" required /></div>
+        <div class="form-group"><label asp-for="To">Hasta</label><input asp-for="To" type="date" required /></div>
+        <div class="form-group"><label asp-for="VetId">Veterinario</label><select asp-for="VetId">
+            <option value="">Todos</option>
+            @foreach (var vet in Model.Options.Vets) { <option value="@vet.Id" selected="@(vet.Id == Model.VetId)">@vet.Name</option> }
+        </select></div>
+        <div class="form-group"><label asp-for="Species">Especie</label><select asp-for="Species">
+            <option value="">Todas</option>
+            @foreach (var s in Model.Options.Species) { <option value="@s" selected="@(s == Model.Species)">@s</option> }
+        </select></div>
+    </div>
+    <button class="btn btn-primary" type="submit">Generar reporte</button>
+</form>
+@if (ViewData.ModelState.IsValid)
+{
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty-state" role="status"><p>No hay atenciones registradas para el período y los filtros seleccionados.</p></div>
+    }
+    else
+    {
+        <p role="status">@Model.Rows.Count atención(es) encontrada(s).
+            <a class="btn" asp-action="Export" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-vetId="@Model.VetId" asp-route-species="@Model.Species">Exportar CSV</a></p>
+        <div class="appointment-table-wrap">
+            <table class="table"><caption>Atenciones del período seleccionado</caption>
+                <thead><tr><th>Fecha</th><th>Mascota</th><th>Especie</th><th>Veterinario</th><th>Tipo</th></tr></thead>
+                <tbody>@foreach (var r in Model.Rows)
+                {
+                    <tr><td>@r.AttendanceDate.ToString("dd/MM/yyyy HH:mm")</td><td>@r.Pet</td><td>@r.Species</td><td>@r.Vet</td><td>@AttentionReportCsv.SourceLabel(r.SourceType)</td></tr>
+                }</tbody>
+            </table>
+        </div>
+    }
+}
