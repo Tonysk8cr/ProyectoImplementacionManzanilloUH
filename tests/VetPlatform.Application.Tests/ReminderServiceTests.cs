@@ -85,6 +85,71 @@ public class ReminderServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Dispatch_suppresses_reminder_with_previous_appointment_time()
+    {
+        var s = await ClinicalScenario.CreateAsync(_f);
+        var reminder = await Book(s);
+        using (var scope = _f.NewScope())
+        {
+            var db = _f.Get<AppDbContext>(scope);
+            var slot = await db.AvailabilitySlots.SingleAsync();
+            slot.StartTime = slot.StartTime.AddHours(2);
+            slot.EndTime = slot.EndTime.AddHours(2);
+            await db.SaveChangesAsync();
+        }
+        _f.Clock.Advance(TimeSpan.FromHours(24));
+        await Dispatch();
+        (await Read(reminder.Id)).Status.Should().Be(NotificationStatus.Cancelled);
+    }
+
+    [Fact]
+    public async Task Cancellation_during_dispatch_is_not_overwritten()
+    {
+        var s = await ClinicalScenario.CreateAsync(_f);
+        var reminder = await Book(s);
+        _f.Clock.Advance(TimeSpan.FromHours(24));
+        using var scope = _f.NewScope();
+        var sender = new CallbackSender(async () =>
+        {
+            using var cancellation = _f.NewScope();
+            (await _f.Get<IReminderService>(cancellation)
+                .CancelAppointmentAsync(reminder.RelatedEntityId!.Value)).Success.Should().BeTrue();
+        });
+        var service = new NotificationService(
+            _f.Get<VetPlatform.Domain.Interfaces.Repositories.INotificationRepository>(scope), sender,
+            _f.Get<IUnitOfWork>(scope), _f.Clock,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<NotificationService>.Instance,
+            _f.Get<AppDbContext>(scope));
+        await service.RetryPendingNotificationsAsync();
+        (await Read(reminder.Id)).Status.Should().Be(NotificationStatus.Cancelled);
+    }
+
+    private sealed class CallbackSender(Func<Task> callback) : INotificationSender
+    {
+        public Task SendAsync(Guid recipientUserId, string subject, string body, CancellationToken ct = default) => callback();
+    }
+
+    [Fact]
+    public async Task Failed_reminder_stops_after_five_attempts()
+    {
+        var s = await ClinicalScenario.CreateAsync(_f);
+        var reminder = await Book(s);
+        _f.Clock.Advance(TimeSpan.FromHours(24));
+        using var scope = _f.NewScope();
+        var service = new NotificationService(
+            _f.Get<VetPlatform.Domain.Interfaces.Repositories.INotificationRepository>(scope),
+            new CallbackSender(() => throw new InvalidOperationException("Simulated delivery failure")),
+            _f.Get<IUnitOfWork>(scope), _f.Clock,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<NotificationService>.Instance,
+            _f.Get<AppDbContext>(scope));
+        for (var attempt = 0; attempt < 6; attempt++)
+            await service.RetryPendingNotificationsAsync();
+        var failed = await Read(reminder.Id);
+        failed.Status.Should().Be(NotificationStatus.Failed);
+        failed.RetryCount.Should().Be(5);
+    }
+
+    [Fact]
     public async Task Care_requires_owner_and_future_date_and_can_be_cancelled()
     {
         var s = await ClinicalScenario.CreateAsync(_f);

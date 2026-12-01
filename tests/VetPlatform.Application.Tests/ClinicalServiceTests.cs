@@ -39,6 +39,21 @@ public class ClinicalServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Incomplete_consultation_does_not_persist_or_notify()
+    {
+        var s = await ClinicalScenario.CreateAsync(_f);
+        using var scope = _f.NewScope();
+        var db = _f.Get<AppDbContext>(scope);
+        var consultations = await db.Consultations.CountAsync();
+        var notifications = await db.Notifications.CountAsync();
+        var result = await _f.RunAs<IClinicalService, Result<ConsultationDto>>(s.VetId, Vet, svc =>
+            svc.RegisterConsultationAsync(new(s.RecordId, s.VetId, _f.Clock.Now, " ", null)));
+        result.ErrorType.Should().Be(ErrorType.Validation);
+        (await db.Consultations.CountAsync()).Should().Be(consultations);
+        (await db.Notifications.CountAsync()).Should().Be(notifications);
+    }
+
+    [Fact]
     public async Task Addendum_is_appended_and_original_consultation_is_unchanged()
     {
         var s = await ClinicalScenario.CreateAsync(_f);

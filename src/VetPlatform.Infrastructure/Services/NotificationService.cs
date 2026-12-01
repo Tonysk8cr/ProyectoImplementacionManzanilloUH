@@ -42,34 +42,52 @@ public class NotificationService : INotificationService
         foreach (var n in pending)
         {
             ct.ThrowIfCancellationRequested();
+            // Another request may cancel a reminder after this batch was loaded.
+            var originalStatus = n.Status;
+            var originalRetries = n.RetryCount;
+            var current = _db.Notifications.Where(x => x.Id == n.Id &&
+                x.Status == originalStatus && x.RetryCount == originalRetries);
+            if (!await current.AnyAsync(ct)) continue;
             if (n.EventAt.HasValue && n.EventAt <= _time.GetUtcNow())
             {
-                n.Status = NotificationStatus.Cancelled;
+                await current.ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, NotificationStatus.Cancelled), ct);
                 continue;
             }
+            var eligible = current;
             if (n.RelatedEntityType == ReminderService.AppointmentReminder &&
-                !await _db.Appointments.AsNoTracking().AnyAsync(a => a.Id == n.RelatedEntityId && a.Status == Appointment.Statuses.Booked, ct))
+                !await CurrentAppointment(n).AnyAsync(ct))
             {
-                n.Status = NotificationStatus.Cancelled;
+                await current.ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, NotificationStatus.Cancelled), ct);
                 continue;
             }
+            if (n.RelatedEntityType == ReminderService.AppointmentReminder)
+                eligible = current.Where(x => _db.Appointments.Any(a => a.Id == x.RelatedEntityId &&
+                    a.Status == Appointment.Statuses.Booked && a.OwnerId == x.RecipientUserId &&
+                    _db.AvailabilitySlots.Any(slot => slot.Id == a.SlotId && slot.StartTime == x.EventAt)));
             try
             {
                 await _sender.SendAsync(n.RecipientUserId, n.Subject, n.Body, ct);
-                n.Status = NotificationStatus.Sent;
-                n.SentAt = _time.GetUtcNow();
-                sent++;
+                var sentAt = _time.GetUtcNow();
+                // Conditional UPDATE prevents a concurrent cancellation/reschedule being overwritten.
+                sent += await eligible.ExecuteUpdateAsync(s => s
+                    .SetProperty(x => x.Status, NotificationStatus.Sent)
+                    .SetProperty(x => x.SentAt, sentAt), ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                n.RetryCount++;
-                n.Status = NotificationStatus.Failed;
-                _log.LogWarning(ex, "Notification {Id} failed (attempt {Attempt})", n.Id, n.RetryCount);
+                await eligible.ExecuteUpdateAsync(s => s
+                    .SetProperty(x => x.RetryCount, x => x.RetryCount + 1)
+                    .SetProperty(x => x.Status, NotificationStatus.Failed), ct);
+                _log.LogWarning(ex, "Notification {Id} failed (attempt {Attempt})", n.Id, originalRetries + 1);
             }
         }
-        await _uow.SaveChangesAsync(ct);
         return sent;
     }
+
+    private IQueryable<Appointment> CurrentAppointment(Notification n) =>
+        _db.Appointments.AsNoTracking().Where(a => a.Id == n.RelatedEntityId &&
+            a.Status == Appointment.Statuses.Booked && a.OwnerId == n.RecipientUserId &&
+            _db.AvailabilitySlots.Any(slot => slot.Id == a.SlotId && slot.StartTime == n.EventAt));
 }
 
 /// <summary>Default sender: logs. Replace with email/push provider.</summary>
