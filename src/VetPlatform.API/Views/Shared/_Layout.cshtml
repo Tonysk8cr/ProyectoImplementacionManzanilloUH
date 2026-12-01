@@ -1,3 +1,9 @@
+@{
+    var isOwner = User.IsInRole("PetOwner");
+    var isStaff = User.IsInRole("PlatformAdmin") || User.IsInRole("ClinicAdmin") || User.IsInRole("AttendingVet") || User.IsInRole("EmergencyVet") || User.IsInRole("ExternalVet");
+    bool IsCurrent(string controller, string? action = null) => string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), controller, StringComparison.OrdinalIgnoreCase)
+        && (action == null || string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), action, StringComparison.OrdinalIgnoreCase));
+}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -7,39 +13,45 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
     <header class="site-header">
-        <nav class="navbar container">
+        <nav class="navbar container" aria-label="Navegación principal">
             <a class="brand" asp-controller="Home" asp-action="Index">🐾 VetPlatform</a>
 
             <div class="nav-links">
+                <a asp-controller="Home" asp-action="Index" aria-current="@(IsCurrent("Home") ? "page" : null)">Inicio</a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
                     @if (User.IsInRole("AttendingVet"))
                     {
-                        <a asp-controller="Pets" asp-action="Patients">Mis pacientes</a>
+                        <a asp-controller="Pets" asp-action="Patients" aria-current="@(IsCurrent("Pets", "Patients") ? "page" : null)">Mis pacientes</a>
                     }
-                    <a asp-controller="Pets" asp-action="Index">Mis mascotas</a>
-                    @if (User.IsInRole("PlatformAdmin") || User.IsInRole("ClinicAdmin") || User.IsInRole("AttendingVet") || User.IsInRole("EmergencyVet") || User.IsInRole("ExternalVet"))
+                    @if (isOwner)
                     {
-                        <a asp-controller="ClinicAppointments" asp-action="Index">Gestión de citas</a>
+                        <a asp-controller="Pets" asp-action="Index" aria-current="@(IsCurrent("Pets", "Index") ? "page" : null)">Mis mascotas</a>
+                        <a asp-controller="Appointments" asp-action="Index" aria-current="@(IsCurrent("Appointments") ? "page" : null)">Agendar Cita</a>
+                        <a asp-controller="OwnerProfile" asp-action="Index" aria-current="@(IsCurrent("OwnerProfile") ? "page" : null)">Mi perfil</a>
+                        <a asp-controller="MyReminders" asp-action="Index" aria-current="@(IsCurrent("MyReminders") ? "page" : null)">Recordatorios</a>
                     }
-                    <a asp-controller="Appointments" asp-action="Index">Agendar Cita</a>
-                    <a asp-controller="OwnerProfile" asp-action="Index">Mi perfil</a>
-                    <span class="nav-user">@User.Identity.Name</span>
+                    @if (isStaff)
+                    {
+                        <a asp-controller="ClinicAppointments" asp-action="Index" aria-current="@(IsCurrent("ClinicAppointments") ? "page" : null)">Gestión de citas</a>
+                    }
+                    <span class="nav-user" title="@User.Identity.Name">@User.Identity.Name</span>
                     <form asp-controller="Account" asp-action="Logout" method="post" class="inline-form">
                         <button type="submit" class="btn btn-link">Cerrar sesión</button>
                     </form>
                 }
                 else
                 {
-                    <a asp-controller="Account" asp-action="Login">Iniciar sesión</a>
+                    <a asp-controller="Account" asp-action="Login" aria-current="@(IsCurrent("Account", "Login") ? "page" : null)">Iniciar sesión</a>
                     <a asp-controller="Account" asp-action="Register" class="btn btn-primary">Registrarse</a>
                 }
             </div>
         </nav>
     </header>
 
-    <main class="container main-content">
+    <main id="main-content" class="container main-content" tabindex="-1">
         @if (TempData["SuccessMessage"] is string success)
         {
             <div class="alert alert-success" role="status">@success</div>
@@ -50,10 +62,11 @@
 
     <footer class="site-footer">
         <div class="container">
-            Plataforma Centralizada de Servicios Veterinarios · INFO-117 · Sprint 1
+            VetPlatform · Citas, mascotas e historial clínico en un solo lugar
         </div>
     </footer>
 
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

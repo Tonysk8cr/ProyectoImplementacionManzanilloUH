@@ -21,4 +21,4 @@ public class AppointmentViewModel
 }
 
 public record AppointmentSlotOption(Guid Id, DateTimeOffset StartTime, string Clinic, string Vet);
-public record AppointmentConfirmationViewModel(string Pet, string Reason, DateTimeOffset StartTime, string Clinic);
+public record AppointmentConfirmationViewModel(string Pet, string Reason, DateTimeOffset StartTime, string Clinic, string Status = "Booked");

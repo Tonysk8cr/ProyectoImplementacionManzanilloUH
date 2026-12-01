@@ -1,37 +1,69 @@
 @{
     ViewData["Title"] = "Inicio";
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var isOwner = User.IsInRole("PetOwner");
+    var isStaff = User.IsInRole("PlatformAdmin") || User.IsInRole("ClinicAdmin") || User.IsInRole("AttendingVet") || User.IsInRole("EmergencyVet") || User.IsInRole("ExternalVet");
 }
 
-<section class="card" style="text-align:center; padding:3rem 1.5rem;">
-    <h1>Plataforma Centralizada de Servicios Veterinarios</h1>
-    <p class="lead" style="max-width:620px; margin:0.8rem auto 1.5rem;">
-        Registra a tus mascotas, consulta su historial clínico y mantén toda la información
-        de sus atenciones en un solo lugar.
-    </p>
-
-    @if (User.Identity?.IsAuthenticated == true)
-    {
-        <a class="btn btn-primary" asp-controller="Pets" asp-action="Index">Ver mis mascotas</a>
-        <a class="btn btn-success" asp-controller="Appointments" asp-action="Index">Agendar Cita</a>
-    }
-    else
-    {
-        <a class="btn btn-primary" asp-controller="Account" asp-action="Register">Crear cuenta</a>
-        <a class="btn" asp-controller="Account" asp-action="Login">Iniciar sesión</a>
-    }
+<section class="hero">
+    <div class="hero-copy">
+        <p class="eyebrow">VetPlatform · Cerca de tus mascotas</p>
+        <h1>Plataforma Centralizada de Servicios Veterinarios</h1>
+        <p class="hero-description">Citas, cuidados e información clínica. Todo lo que necesitas para acompañar a tus mascotas, en un mismo lugar.</p>
+        <div class="action-row">
+            @if (!signedIn)
+            {
+                <a class="btn btn-primary" asp-controller="Account" asp-action="Register">Crear cuenta</a>
+                <a class="btn" asp-controller="Account" asp-action="Login">Iniciar sesión</a>
+            }
+            @if (isOwner)
+            {
+                <a class="btn btn-primary" asp-controller="Appointments" asp-action="Index">Agendar Cita</a>
+                <a class="btn" asp-controller="Pets" asp-action="Index">Ver mis mascotas</a>
+            }
+            @if (isStaff)
+            {
+                <a class="btn btn-primary" asp-controller="ClinicAppointments" asp-action="Index">Gestión de citas</a>
+            }
+        </div>
+    </div>
+    <aside class="hero-panel" aria-label="Tu espacio en VetPlatform">
+        <span class="hero-symbol" aria-hidden="true">🐾</span>
+        <h2>@(signedIn ? $"Hola, {User.Identity?.Name}" : "El cuidado empieza aquí")</h2>
+        @if (isOwner)
+        {
+            <p>Elige a tu mascota, encuentra un horario y confirma su próxima visita.</p>
+            <a asp-controller="Pets" asp-action="Create">Registrar una mascota →</a>
+        }
+        else if (isStaff)
+        {
+            <p>Consulta la agenda de tu clínica y da seguimiento a cada atención.</p>
+            @if (User.IsInRole("AttendingVet")) { <a asp-controller="Pets" asp-action="Patients">Ver mis pacientes →</a> }
+        }
+        else
+        {
+            <p>Conserva los datos de tus mascotas y consulta sus atenciones desde cualquier dispositivo.</p>
+        }
+    </aside>
 </section>
 
+<div class="section-heading"><h2>@(signedIn ? "Tu espacio de trabajo" : "Un lugar para cada atención")</h2><p class="lead">Accede a lo que necesitas, sin perder de vista lo importante.</p></div>
 <div class="grid">
-    <div class="card">
-        <h2 class="card-title">Registro de propietario</h2>
-        <p class="lead">Crea tu cuenta para empezar a administrar las mascotas que tienes a tu cargo.</p>
-    </div>
-    <div class="card">
-        <h2 class="card-title">Mascotas y QR</h2>
-        <p class="lead">Registra cada mascota con su ficha básica y su código QR único de identificación.</p>
-    </div>
-    <div class="card">
-        <h2 class="card-title">Historial clínico</h2>
-        <p class="lead">Consulta las atenciones, prescripciones y adendas registradas por los profesionales.</p>
-    </div>
+    @if (!signedIn || isOwner)
+    {
+        <section class="card feature-card"><span class="feature-number" aria-hidden="true">01</span><h2 class="card-title">Mascotas y QR</h2><p>Organiza sus datos básicos y encuentra su ficha de identificación.</p>
+            @if (isOwner) { <a asp-controller="Pets" asp-action="Index">Ver mis mascotas →</a> }
+        </section>
+        <section class="card feature-card"><span class="feature-number" aria-hidden="true">02</span><h2 class="card-title">Próxima consulta</h2><p>Elige un horario disponible y agenda la atención que tu mascota necesita.</p>
+            @if (isOwner) { <a asp-controller="Appointments" asp-action="Index">Agendar Cita →</a> }
+        </section>
+    }
+    @if (isStaff)
+    {
+        <section class="card feature-card"><span class="feature-number" aria-hidden="true">01</span><h2 class="card-title">Agenda de la clínica</h2><p>Busca citas por día y estado, consulta su detalle y actualiza cada atención.</p><a asp-controller="ClinicAppointments" asp-action="Index">Abrir gestión de citas →</a></section>
+    }
+    <section class="card feature-card"><span class="feature-number" aria-hidden="true">03</span><h2 class="card-title">Historial clínico</h2><p>Consulta las atenciones e indicaciones registradas por los profesionales autorizados.</p>
+        @if (User.IsInRole("AttendingVet")) { <a asp-controller="Pets" asp-action="Patients">Ver mis pacientes →</a> }
+        else if (isOwner) { <a asp-controller="Pets" asp-action="Index">Consultar mis mascotas →</a> }
+    </section>
 </div>

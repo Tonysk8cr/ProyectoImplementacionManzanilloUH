@@ -16,7 +16,7 @@ public class ReminderService(AppDbContext db, ICurrentUserService user, TimeProv
     {
         RecipientUserId = owner, RelatedEntityId = relatedId, RelatedEntityType = type,
         Subject = "Recordatorio para tu mascota",
-        Body = $"Mascota: {pet}. Motivo: {reason}. Fecha y hora: {at:yyyy-MM-dd HH:mm zzz}.",
+        Body = $"Mascota: {pet}. Motivo: {reason}. Fecha y hora: {at.ToOffset(TimeSpan.FromHours(-6)):yyyy-MM-dd HH:mm zzz}.",
         CreatedAt = now, NotBefore = at.AddHours(-24), EventAt = at
     };
 
@@ -46,6 +46,7 @@ public class ReminderService(AppDbContext db, ICurrentUserService user, TimeProv
         var item = await db.Notifications.FirstOrDefaultAsync(n => n.Id == id && n.RelatedEntityType == CareReminder, ct);
         if (item == null) return Result<bool>.NotFound("Cuidado no encontrado.");
         if (item.RecipientUserId != user.UserId) return Result<bool>.Forbidden();
+        if (item.Status == NotificationStatus.Sent) return Result<bool>.Conflict("El recordatorio de este cuidado ya está disponible y no se puede cancelar.");
         if (item.Status != NotificationStatus.Sent) item.Status = NotificationStatus.Cancelled;
         await db.SaveChangesAsync(ct);
         return Result<bool>.Ok(true);
@@ -68,5 +69,5 @@ public class ReminderService(AppDbContext db, ICurrentUserService user, TimeProv
         return Result<bool>.Ok(true);
     }
 
-    private static ReminderDto ToDto(Notification n) => new(n.Id, n.Subject, n.Body, n.EventAt, n.Status.ToString());
+    private static ReminderDto ToDto(Notification n) => new(n.Id, n.Subject, n.Body, n.EventAt, n.Status.ToString(), n.RelatedEntityType);
 }

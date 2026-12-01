@@ -33,7 +33,7 @@ public class AccountController : MvcControllerBase
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return RedirectToAction("Index", "Pets");
+            return RedirectToAction("Index", User.IsInRole(nameof(UserRole.PetOwner)) ? "Pets" : "Home");
         }
 
         return View(new RegisterViewModel());
@@ -78,11 +78,11 @@ public class AccountController : MvcControllerBase
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return RedirectToAction("Index", "Pets");
+            return RedirectToAction("Index", User.IsInRole(nameof(UserRole.PetOwner)) ? "Pets" : "Home");
         }
 
-        ViewData["ReturnUrl"] = returnUrl;
-        return View(new LoginViewModel());
+        ModelState.Remove(nameof(LoginViewModel.ReturnUrl));
+        return View(new LoginViewModel { ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null });
     }
 
     [HttpPost]
@@ -90,7 +90,9 @@ public class AccountController : MvcControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
     {
-        ViewData["ReturnUrl"] = returnUrl;
+        var requestedUrl = returnUrl ?? model.ReturnUrl;
+        model.ReturnUrl = Url.IsLocalUrl(requestedUrl) ? requestedUrl : null;
+        ModelState.Remove(nameof(LoginViewModel.ReturnUrl));
 
         if (!ModelState.IsValid)
         {
@@ -123,12 +125,15 @@ public class AccountController : MvcControllerBase
 
         _logger.LogInformation("Usuario {UserId} ({Email}) inició sesión", session.UserId, session.Email);
 
-        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+        if (!string.IsNullOrWhiteSpace(model.ReturnUrl))
         {
-            return Redirect(returnUrl);
+            return Redirect(model.ReturnUrl);
         }
 
-        return RedirectToAction("Index", "Pets");
+        if (session.Roles.Contains(nameof(UserRole.PetOwner))) return RedirectToAction("Index", "Pets");
+        if (session.Roles.Any(r => r is nameof(UserRole.PlatformAdmin) or nameof(UserRole.ClinicAdmin) or nameof(UserRole.AttendingVet) or nameof(UserRole.EmergencyVet) or nameof(UserRole.ExternalVet)))
+            return RedirectToAction("Index", "ClinicAppointments");
+        return RedirectToAction("Index", "Home");
     }
 
     [HttpPost]

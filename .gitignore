@@ -221,6 +221,7 @@ __marimo__/
 
 bin/
 obj/
+.debug/
 
 # .NET / Visual Studio
 .vs/

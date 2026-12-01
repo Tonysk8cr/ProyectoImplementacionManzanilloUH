@@ -34,13 +34,13 @@ else
                 <thead><tr><th>Fecha</th><th>Hora</th><th>Mascota</th><th>Cliente</th><th>Veterinario</th><th>Motivo</th><th>Estado</th><th>Acciones</th></tr></thead>
                 <tbody>@foreach (var item in Model.Appointments)
                 {
-                    <tr><td>@item.StartTime.ToString("dd/MM/yyyy")</td><td>@item.StartTime.ToString("HH:mm")</td><td>@item.Pet</td><td>@item.Client</td><td>@item.Vet</td><td>@item.Reason</td><td>@ClinicAppointmentsViewModel.StatusLabel(item.Status)</td>
+                    <tr><td>@item.StartTime.ToString("dd/MM/yyyy")</td><td>@item.StartTime.ToString("HH:mm")</td><td>@item.Pet</td><td>@item.Client</td><td>@item.Vet</td><td>@item.Reason</td><td><span class="badge status-@item.Status.ToLowerInvariant()">@ClinicAppointmentsViewModel.StatusLabel(item.Status)</span></td>
                         <td><a class="btn" asp-action="Details" asp-route-id="@item.Id">Ver detalle</a>
                             @foreach (var next in item.AllowedStatuses)
                             {
                                 <form asp-action="ChangeStatus" method="post" class="appointment-action">
                                     <input type="hidden" name="id" value="@item.Id" /><input type="hidden" name="status" value="@next" />
-                                    <button class="btn" type="submit">@ClinicAppointmentsViewModel.ActionLabel(next)</button>
+                                    <button class="btn @(next == "Cancelled" ? "btn-danger" : "")" type="submit" aria-label="@ClinicAppointmentsViewModel.ActionLabel(next): @item.Pet, @item.StartTime.ToString("dd/MM/yyyy HH:mm")">@ClinicAppointmentsViewModel.ActionLabel(next)</button>
                                 </form>
                             }
                         </td></tr>

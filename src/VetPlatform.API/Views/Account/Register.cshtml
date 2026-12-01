@@ -8,7 +8,7 @@
     <p class="lead">Regístrate como propietario de mascotas.</p>
 
     <form asp-action="Register" method="post" novalidate>
-        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div asp-validation-summary="All" class="validation-summary" role="alert" tabindex="-1"></div>
 
         <div class="form-group">
             <label asp-for="FullName"></label>
@@ -42,14 +42,20 @@
 
         <div class="form-group">
             <label asp-for="Password"></label>
-            <input asp-for="Password" autocomplete="new-password" />
-            <p class="field-hint">Mínimo 8 caracteres, con al menos una mayúscula y un número.</p>
+            <div class="password-field">
+                <input asp-for="Password" autocomplete="new-password" aria-describedby="password-hint" />
+                <button class="password-toggle" type="button" data-password-toggle="Password" aria-controls="Password" aria-pressed="false" aria-label="Mostrar contraseña">Mostrar</button>
+            </div>
+            <p class="field-hint" id="password-hint">Mínimo 8 caracteres, con al menos una mayúscula y un número.</p>
             <span asp-validation-for="Password" class="field-validation-error"></span>
         </div>
 
         <div class="form-group">
             <label asp-for="ConfirmPassword"></label>
-            <input asp-for="ConfirmPassword" autocomplete="new-password" />
+            <div class="password-field">
+                <input asp-for="ConfirmPassword" autocomplete="new-password" />
+                <button class="password-toggle" type="button" data-password-toggle="ConfirmPassword" aria-controls="ConfirmPassword" aria-pressed="false" aria-label="Mostrar confirmación de contraseña">Mostrar</button>
+            </div>
             <span asp-validation-for="ConfirmPassword" class="field-validation-error"></span>
         </div>
 

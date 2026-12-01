@@ -19,7 +19,7 @@ public sealed class VetPlatformWebFactory : WebApplicationFactory<Program>
     {
         _connection.Open();
 
-        builder.UseSetting("ConnectionStrings:DefaultConnection", "unused");
+        builder.UseSetting("ConnectionStrings:DefaultConnection", "Server=unused;Database=unused;Integrated Security=true");
         builder.UseSetting("Database:ApplyMigrationsOnStartup", "false");
 
         builder.ConfigureServices(services =>

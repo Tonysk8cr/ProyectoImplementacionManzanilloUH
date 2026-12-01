@@ -10,18 +10,21 @@
     <form asp-action="Login" method="post" novalidate>
         <input type="hidden" asp-for="ReturnUrl" />
 
-        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div asp-validation-summary="All" class="validation-summary" role="alert" tabindex="-1"></div>
 
         <div class="form-group">
             <label asp-for="Email"></label>
-            <input asp-for="Email" type="email" autocomplete="email" />
-            <span asp-validation-for="Email" class="field-validation-error"></span>
+            <input asp-for="Email" type="email" autocomplete="email" aria-describedby="Email-error" />
+            <span id="Email-error" asp-validation-for="Email" class="field-validation-error"></span>
         </div>
 
         <div class="form-group">
             <label asp-for="Password"></label>
-            <input asp-for="Password" autocomplete="current-password" />
-            <span asp-validation-for="Password" class="field-validation-error"></span>
+            <div class="password-field">
+                <input asp-for="Password" autocomplete="current-password" aria-describedby="Password-error" />
+                <button class="password-toggle" type="button" data-password-toggle="Password" aria-controls="Password" aria-pressed="false" aria-label="Mostrar contraseña">Mostrar</button>
+            </div>
+            <span id="Password-error" asp-validation-for="Password" class="field-validation-error"></span>
         </div>
 
         <div class="checkbox-group">

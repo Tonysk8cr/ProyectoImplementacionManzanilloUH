@@ -58,6 +58,23 @@ public class DatabaseIntegrationTests
     }
 
     [Fact]
+    public void Startup_rejects_postgresql_connection_without_exposing_credentials()
+    {
+        var act = () => new ServiceCollection().AddInfrastructure(Config("Host=localhost;Database=vetplatform;Username=test;Password=PRIVATE_TEST_VALUE", new string('k', 40)));
+        act.Should().Throw<InvalidOperationException>().WithMessage("*SQL Server*")
+            .Which.Message.Should().NotContain("PRIVATE_TEST_VALUE");
+    }
+
+    [Theory]
+    [InlineData("Server=localhost")]
+    [InlineData("Database=vetplatform")]
+    public void Startup_rejects_incomplete_sql_server_connection(string connection)
+    {
+        var act = () => new ServiceCollection().AddInfrastructure(Config(connection, new string('k', 40)));
+        act.Should().Throw<InvalidOperationException>().WithMessage("*servidor y base de datos*");
+    }
+
+    [Fact]
     public void Startup_fails_clearly_without_jwt_key()
     {
         var act = () => new ServiceCollection().AddInfrastructure(Config("Server=x;Database=y", ""));

@@ -107,6 +107,26 @@ public class Pbi16AppointmentTests : IClassFixture<VetPlatformWebFactory>
     }
 
     [Fact]
+    public async Task Saved_confirmation_reflects_cancellation_instead_of_claiming_the_booking_is_active()
+    {
+        var (client, pet, slot, date) = await Prepare();
+        using (client)
+        {
+            var booked = await Confirm(client, pet, slot, date);
+            Assert.Equal(HttpStatusCode.Redirect, booked.StatusCode);
+            using (var scope = _factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                (await db.Appointments.SingleAsync(a => a.SlotId == slot)).Status = "Cancelled";
+                await db.SaveChangesAsync();
+            }
+            var html = WebUtility.HtmlDecode(await client.GetStringAsync(booked.Headers.Location));
+            Assert.Contains("Cancelada", html);
+            Assert.DoesNotContain("quedó confirmada", html);
+        }
+    }
+
+    [Fact]
     public async Task Foreign_pet_invalid_slot_and_missing_antiforgery_are_rejected()
     {
         var (client, pet, slot, date) = await Prepare();

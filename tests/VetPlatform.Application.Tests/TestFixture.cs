@@ -41,7 +41,7 @@ public sealed class TestFixture : IDisposable
     public TestClock Clock { get; } = new();
     public TestCurrentUser CurrentUser { get; } = new();
 
-    public TestFixture()
+    public TestFixture(Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? interceptor = null)
     {
         var server = Environment.GetEnvironmentVariable(SqlServerVariable);
         if (!string.IsNullOrWhiteSpace(server))
@@ -61,10 +61,12 @@ public sealed class TestFixture : IDisposable
         services.AddLogging();
         services.AddApplication();
         services.AddInfrastructureCore(config);
-        if (_sqlServerConnection is not null)
-            services.AddDbContext<AppDbContext>(o => o.UseSqlServer(_sqlServerConnection));
-        else
-            services.AddDbContext<AppDbContext>(o => o.UseSqlite(_connection!));
+        services.AddDbContext<AppDbContext>(o =>
+        {
+            if (_sqlServerConnection is not null) o.UseSqlServer(_sqlServerConnection);
+            else o.UseSqlite(_connection!);
+            if (interceptor != null) o.AddInterceptors(interceptor);
+        });
         services.AddSingleton<TimeProvider>(Clock);
         services.AddSingleton<ICurrentUserService>(CurrentUser);
         _root = services.BuildServiceProvider();
