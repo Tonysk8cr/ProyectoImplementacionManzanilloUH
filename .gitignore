@@ -499,3 +499,6 @@ secrets.json
 *credenciales*.txt
 *Credenciales*.txt
 [Ss]omee*.txt
+
+# Herramientas y archivos privados de diagnostico local
+.debug/

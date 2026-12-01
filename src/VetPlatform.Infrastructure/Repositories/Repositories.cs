@@ -189,7 +189,7 @@ public class NotificationRepository : BaseRepository<Notification>, INotificatio
     public async Task<IReadOnlyList<Notification>> GetPendingAsync(int maxRetries, int batchSize, CancellationToken ct = default)
     {
         var now = _time.GetUtcNow();
-        var query = Set.Where(n => (n.Status == NotificationStatus.Pending || n.Status == NotificationStatus.Failed) && n.RetryCount < maxRetries);
+        var query = Set.AsNoTracking().Where(n => (n.Status == NotificationStatus.Pending || n.Status == NotificationStatus.Failed) && n.RetryCount < maxRetries);
         // SQLite (used in tests) cannot compare DateTimeOffset in SQL.
         if (_db.Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
             return (await query.ToListAsync(ct)).Where(n => n.NotBefore == null || n.NotBefore <= now).OrderBy(n => n.CreatedAt).Take(batchSize).ToList();
