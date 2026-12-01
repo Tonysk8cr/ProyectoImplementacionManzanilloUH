@@ -35,6 +35,8 @@ jobs:
         run: |
           echo '<html><body><h1>Actualizando, vuelve en un minuto.</h1></body></html>' > app_offline.htm
           curl --fail -sS --user "$FTP_USER:$FTP_PASS" -T app_offline.htm "ftp://$FTP_SERVER/$SITE_DIR/"
+          # IIS tarda unos segundos en apagar la app y liberar las DLL; sin esto da FTP 550.
+          sleep 20
 
       - name: Subir por FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
