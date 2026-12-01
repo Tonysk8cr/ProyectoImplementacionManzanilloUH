@@ -238,6 +238,7 @@ secrets.json
 *.pfx
 *.local.md
 publish/
+out/
 # Credenciales de Somee compartidas por el canal privado (deben guardarse FUERA del repo)
 *credenciales*.txt
 *Credenciales*.txt
