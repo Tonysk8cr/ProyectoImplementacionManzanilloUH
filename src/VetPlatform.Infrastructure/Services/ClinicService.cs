@@ -23,8 +23,13 @@ public class ClinicService : IClinicService
         IAuditService audit, ICurrentUserService user, IUnitOfWork uow, TimeProvider time)
     { _clinics = clinics; _users = users; _relationships = relationships; _audit = audit; _user = user; _uow = uow; _time = time; }
 
-    private bool IsClinicAdmin(Clinic c) => _user.IsInRole(UserRole.PlatformAdmin) || c.RepresentativeUserId == _user.UserId ||
-        (_user.IsInRole(UserRole.ClinicAdmin) && _user.OrganizationIds.Contains(c.Id));
+    private async Task<bool> IsClinicAdminAsync(Clinic c, CancellationToken ct)
+    {
+        if (_user.UserId is not { } actor) return false;
+        if (_user.IsInRole(UserRole.PlatformAdmin) || c.RepresentativeUserId == actor) return true;
+        var account = await _users.GetWithRolesAsync(actor, ct);
+        return _user.IsInRole(UserRole.ClinicAdmin) && account?.HasRole(UserRole.ClinicAdmin, c.Id) == true;
+    }
 
     public async Task<Result<ClinicDto>> CreateClinicAsync(CreateClinicCommand cmd, CancellationToken ct = default)
     {
@@ -51,9 +56,11 @@ public class ClinicService : IClinicService
     {
         var clinic = await _clinics.GetByIdAsync(cmd.ClinicId, ct);
         if (clinic == null) return Result<ClinicMemberDto>.NotFound("Clínica no encontrada.");
-        if (!IsClinicAdmin(clinic)) return Result<ClinicMemberDto>.Forbidden();
+        if (!await IsClinicAdminAsync(clinic, ct)) return Result<ClinicMemberDto>.Forbidden();
         var vet = await _users.GetWithRolesAsync(cmd.UserId, ct);
         if (vet == null) return Result<ClinicMemberDto>.NotFound("Usuario no encontrado.");
+        if (!vet.IsVerified || vet.IsSuspended || !vet.ActiveRoles.Any(r => r.Role is UserRole.AttendingVet or UserRole.EmergencyVet or UserRole.ExternalVet))
+            return Result<ClinicMemberDto>.Invalid("Selecciona un veterinario verificado y activo.");
         if (await _clinics.GetActiveMemberAsync(clinic.Id, vet.Id, ct) != null) return Result<ClinicMemberDto>.Conflict("El usuario ya es integrante.");
         var now = _time.GetUtcNow();
         var m = new ClinicMember { ClinicId = clinic.Id, UserId = vet.Id, JoinedAt = now };
@@ -69,7 +76,7 @@ public class ClinicService : IClinicService
     {
         var clinic = await _clinics.GetByIdAsync(cmd.ClinicId, ct);
         if (clinic == null) return Result<bool>.NotFound("Clínica no encontrada.");
-        if (!IsClinicAdmin(clinic)) return Result<bool>.Forbidden();
+        if (!await IsClinicAdminAsync(clinic, ct)) return Result<bool>.Forbidden();
         var m = await _clinics.GetActiveMemberAsync(clinic.Id, cmd.UserId, ct);
         if (m == null) return Result<bool>.NotFound("Integrante no encontrado.");
         var now = _time.GetUtcNow();

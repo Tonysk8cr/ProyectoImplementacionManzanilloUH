@@ -18,16 +18,20 @@ public class VetRelationshipService : IVetRelationshipService
     private readonly ICurrentUserService _user;
     private readonly IUnitOfWork _uow;
     private readonly TimeProvider _time;
+    private readonly IUserRepository _users;
 
     public VetRelationshipService(IPetRepository pets, IClinicRepository clinics, IAttendingVetRelationshipRepository relationships,
-        INotificationService notifications, IAuditService audit, ICurrentUserService user, IUnitOfWork uow, TimeProvider time)
-    { _pets = pets; _clinics = clinics; _relationships = relationships; _notifications = notifications; _audit = audit; _user = user; _uow = uow; _time = time; }
+        INotificationService notifications, IAuditService audit, ICurrentUserService user, IUnitOfWork uow, TimeProvider time, IUserRepository users)
+    { _pets = pets; _clinics = clinics; _relationships = relationships; _notifications = notifications; _audit = audit; _user = user; _uow = uow; _time = time; _users = users; }
 
     public async Task<Result<AttendingVetRelationshipDto>> AssignAsync(AssignAttendingVetCommand cmd, CancellationToken ct = default)
     {
         var pet = await _pets.GetByIdAsync(cmd.PetId, ct);
         if (pet == null) return Result<AttendingVetRelationshipDto>.NotFound("Mascota no encontrada.");
         if (pet.OwnerId != _user.UserId) return Result<AttendingVetRelationshipDto>.Forbidden("Solo el tutor puede autorizar al regente.");
+        var vet = await _users.GetWithRolesAsync(cmd.VetUserId, ct);
+        if (vet == null || !vet.IsVerified || vet.IsSuspended || !vet.HasRole(UserRole.AttendingVet))
+            return Result<AttendingVetRelationshipDto>.Invalid("El regente debe ser un veterinario verificado y activo.");
         var clinic = await _clinics.GetByIdAsync(cmd.ClinicId, ct);
         if (clinic == null || clinic.Status != ClinicStatus.Active) return Result<AttendingVetRelationshipDto>.Invalid("La clínica no está activa.");
         if (await _clinics.GetActiveMemberAsync(clinic.Id, cmd.VetUserId, ct) == null)

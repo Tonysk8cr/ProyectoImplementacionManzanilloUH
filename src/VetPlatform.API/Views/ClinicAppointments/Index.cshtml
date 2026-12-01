@@ -1,6 +1,6 @@
 @model ClinicAppointmentsViewModel
 @{ ViewData["Title"] = "Gestión de citas"; }
-<div class="page-header"><div><h1>Gestión de citas veterinarias</h1><p class="lead">Consulta y gestiona la agenda de tu clínica. Hora de Costa Rica (UTC-6).</p></div></div>
+<div class="page-header"><div><h1>Gestión de citas veterinarias</h1><p class="lead">Consulta y gestiona la agenda de tu clínica. Hora de Costa Rica (UTC-6).</p></div><a class="btn" asp-controller="ClinicDirectory" asp-action="Index">Ver clínicas y publicar horarios</a></div>
 <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
 @if (Model.Clinics.Count == 0)
 {

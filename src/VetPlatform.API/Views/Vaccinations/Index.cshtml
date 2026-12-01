@@ -1,0 +1,8 @@
+@model VaccinationListViewModel
+@{ViewData["Title"]="Vacunas";}
+<div class="page-header"><h1>Vacunas de @Model.Pet.Name</h1><a class="btn" asp-controller="Pets" asp-action="Details" asp-route-id="@Model.Pet.Id">Volver al expediente</a></div>
+@if(Model.CanWrite){<a class="btn btn-primary" asp-action="Create" asp-route-petId="@Model.Pet.Id">Registrar vacuna</a>}
+@if(Model.Vaccinations.Count==0){<div class="empty-state"><p>No hay vacunas registradas.</p></div>}
+<div class="grid">@foreach(var item in Model.Vaccinations){
+<article class="card"><h2>@item.Vaccine</h2><dl class="summary-fields"><dt>Aplicación</dt><dd>@item.AppliedAt.ToOffset(TimeSpan.FromHours(-6)).ToString("dd/MM/yyyy HH:mm")</dd><dt>Veterinario</dt><dd>@item.Veterinarian</dd><dt>Lote</dt><dd>@(item.Batch??"No registrado")</dd><dt>Dosis</dt><dd>@(item.Dose??"No registrada")</dd><dt>Próxima dosis</dt><dd>@(item.NextDoseAt?.ToOffset(TimeSpan.FromHours(-6)).ToString("dd/MM/yyyy HH:mm")??"No indicada")</dd></dl><p>@item.Notes</p></article>
+}</div>

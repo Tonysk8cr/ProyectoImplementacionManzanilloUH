@@ -11,6 +11,7 @@
         <h1>Plataforma Centralizada de Servicios Veterinarios</h1>
         <p class="hero-description">Citas, cuidados e información clínica. Todo lo que necesitas para acompañar a tus mascotas, en un mismo lugar.</p>
         <div class="action-row">
+            @if (signedIn) { <a class="btn" asp-controller="ClinicDirectory" asp-action="Index">Ver clínicas</a> }
             @if (!signedIn)
             {
                 <a class="btn btn-primary" asp-controller="Account" asp-action="Register">Crear cuenta</a>

@@ -1,0 +1,19 @@
+@model IReadOnlyList<VetPlatform.Application.Features.Organizations.ClinicDirectoryDto>
+@{ ViewData["Title"] = "Clínicas"; }
+<div class="page-header"><div><h1>Clínicas veterinarias</h1><p class="lead">Consulta la información de cada clínica, sus horarios y su agenda según tus permisos.</p></div></div>
+<form class="card" method="get" asp-action="Index"><div class="form-group"><label for="clinic-search">Buscar por nombre o ubicación</label><input id="clinic-search" name="q" type="search" value="@ViewData["Search"]"/></div><button class="btn btn-primary" type="submit">Buscar clínicas</button><a class="btn" asp-action="Index">Ver todas</a></form>
+@if(User.IsInRole("PlatformAdmin")){<div class="action-row"><a class="btn" asp-controller="ClinicAdministration" asp-action="Create">Registrar clínica</a><a class="btn" asp-controller="ClinicAdministration" asp-action="CreateVet">Registrar veterinario</a></div>}
+@if (Model.Count == 0)
+{
+    <div class="empty-state"><p>No hay clínicas que coincidan con la búsqueda o con los permisos de tu cuenta. Si formas parte del personal, solicita al administrador la asignación a tu clínica.</p></div>
+}
+else
+{
+    <div class="grid">@foreach (var clinic in Model)
+    {
+        <article class="card"><h2 class="card-title">@clinic.Name</h2><p>@(string.IsNullOrWhiteSpace(clinic.Address) ? "Dirección no registrada" : clinic.Address)</p><p>Teléfono: @(string.IsNullOrWhiteSpace(clinic.Phone) ? "No registrado" : clinic.Phone)</p>
+            <div class="action-row"><a class="btn btn-primary" asp-action="Details" asp-route-id="@clinic.Id">Ver clínica y horarios</a>
+            @if (clinic.CanManageAppointments) { <a class="btn" asp-controller="ClinicAppointments" asp-action="Index" asp-route-clinicId="@clinic.Id">Ver citas</a> }</div>
+        </article>
+    }</div>
+}

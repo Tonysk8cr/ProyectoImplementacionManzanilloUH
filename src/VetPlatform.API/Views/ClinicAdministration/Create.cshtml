@@ -1,0 +1,8 @@
+@model CreateClinicViewModel
+@{ViewData["Title"]="Registrar clínica";}
+<h1>Registrar clínica veterinaria</h1><form class="card" method="post" asp-action="Create"><div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+<div class="form-group"><label asp-for="Name">Nombre</label><input asp-for="Name" maxlength="200" required/></div>
+<div class="form-group"><label asp-for="Address">Dirección</label><input asp-for="Address" maxlength="300" required/></div>
+<div class="form-group"><label asp-for="Phone">Teléfono</label><input asp-for="Phone" type="tel" maxlength="30" required/></div>
+<div class="form-group"><label asp-for="RepresentativeUserId">Administrador de la clínica</label><select asp-for="RepresentativeUserId" required><option value="">Selecciona una cuenta</option>@foreach(var user in Model.Representatives){<option value="@user.Id">@user.Name · @user.Email</option>}</select></div>
+<p>La cuenta seleccionada recibirá el rol de administrador de esta clínica y deberá volver a iniciar sesión.</p><button type="submit" class="btn btn-primary">Registrar clínica</button><a class="btn" asp-controller="ClinicDirectory" asp-action="Index">Volver</a></form>

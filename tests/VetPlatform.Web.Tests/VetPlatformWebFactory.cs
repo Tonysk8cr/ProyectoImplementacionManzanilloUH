@@ -21,9 +21,12 @@ public sealed class VetPlatformWebFactory : WebApplicationFactory<Program>
 
         builder.UseSetting("ConnectionStrings:DefaultConnection", "Server=unused;Database=unused;Integrated Security=true");
         builder.UseSetting("Database:ApplyMigrationsOnStartup", "false");
+        builder.UseSetting("Notifications:Provider", "InApp");
 
         builder.ConfigureServices(services =>
         {
+            var dispatcher = services.FirstOrDefault(d => d.ServiceType == typeof(Microsoft.Extensions.Hosting.IHostedService) && d.ImplementationType == typeof(VetPlatform.Infrastructure.Services.NotificationDispatcherHostedService));
+            if (dispatcher != null) services.Remove(dispatcher);
             // Sustituye el DbContext de PostgreSQL por SQLite in-memory.
             var descriptor = services.Single(d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
             services.Remove(descriptor);

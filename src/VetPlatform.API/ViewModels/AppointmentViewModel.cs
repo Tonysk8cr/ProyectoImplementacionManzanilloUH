@@ -5,6 +5,8 @@ namespace VetPlatform.API.ViewModels;
 
 public class AppointmentViewModel
 {
+    public Guid? ClinicId { get; set; }
+    public IReadOnlyList<VetPlatform.Application.Features.Scheduling.ClinicOptionDto> Clinics { get; set; } = Array.Empty<VetPlatform.Application.Features.Scheduling.ClinicOptionDto>();
     [Required(ErrorMessage = "Selecciona una mascota.")]
     public Guid? PetId { get; set; }
     [Required(ErrorMessage = "Selecciona un día.")]

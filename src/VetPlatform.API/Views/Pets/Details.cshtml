@@ -31,6 +31,11 @@
 </div>
 
 <section class="card">
+    <div class="action-row">
+    @if(User.IsInRole("AttendingVet")) { <a class="btn btn-primary" asp-controller="ClinicalCare" asp-action="Create" asp-route-petId="@pet.Id">Registrar atención</a> }
+    <a class="btn" asp-controller="Vaccinations" asp-action="Index" asp-route-petId="@pet.Id">Ver vacunas</a>
+    @if(isOwner) { <a class="btn" asp-controller="PetVet" asp-action="Index" asp-route-petId="@pet.Id">Veterinario regente y acceso</a> }
+    </div>
     <h2 class="card-title">Datos de la mascota</h2>
     <dl class="detail-list">
         <div>
@@ -51,7 +56,7 @@
         </div>
         <div>
             <dt>Código QR</dt>
-            <dd>@pet.QrCode</dd>
+            <dd><img src="@Url.Action("Qr","Pets",new{id=pet.Id})" alt="Código QR de @pet.Name" width="160" height="160" loading="lazy"/><br/>@pet.QrCode<br/><a asp-action="Qr" asp-route-id="@pet.Id" download="mascota-qr.svg">Descargar QR</a></dd>
         </div>
         <div>
             <dt>Registrada el</dt>

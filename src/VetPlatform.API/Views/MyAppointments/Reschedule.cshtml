@@ -1,0 +1,12 @@
+@model RescheduleViewModel
+@{ ViewData["Title"]="Reprogramar cita"; }
+<div class="page-header"><h1>Reprogramar cita de @Model.Appointment.Pet</h1><a class="btn" asp-action="Index">Volver a mis citas</a></div>
+<div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+<section class="card"><p>@Model.Appointment.Clinic · Horario actual: @Model.Appointment.StartTime.ToOffset(TimeSpan.FromHours(-6)).ToString("dd/MM/yyyy HH:mm")</p>
+@if(!Model.CanReschedule) { <p>Esta cita ya no se puede reprogramar.</p> }
+else if(Model.Slots.Count==0) { <p>No hay turnos futuros libres en esta clínica. Consulta con su personal para publicar disponibilidad.</p> }
+else
+{
+<form asp-action="Reschedule" method="post"><input type="hidden" name="id" value="@Model.Appointment.Id"/><div class="form-group"><label for="slotId">Nuevo horario en Costa Rica</label><select id="slotId" name="slotId" required><option value="">Selecciona un horario</option>@foreach(var slot in Model.Slots) { <option value="@slot.Id">@slot.StartTime.ToOffset(TimeSpan.FromHours(-6)).ToString("dd/MM/yyyy HH:mm")</option> }</select></div><button class="btn btn-primary" type="submit">Confirmar nuevo horario</button></form>
+}
+</section>

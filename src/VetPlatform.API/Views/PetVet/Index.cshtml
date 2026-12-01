@@ -1,0 +1,10 @@
+@model PetVetViewModel
+@{ViewData["Title"]="Veterinario regente";}
+<div class="page-header"><h1>Veterinario regente de @Model.PetName</h1><a class="btn" asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId">Volver al expediente</a></div>
+<div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+<section class="card"><h2 class="card-title">Acceso actual</h2><p>@(Model.CurrentVet??"No hay un regente asignado.")</p>
+@if(Model.CurrentVet!=null){<form asp-action="Revoke" asp-route-petId="@Model.PetId" method="post"><button class="btn btn-danger" type="submit">Revocar acceso de regencia</button></form>}
+</section><section class="card"><h2 class="card-title">Autorizar un regente</h2><p>El veterinario seleccionado podrá consultar el expediente y registrar atenciones, recetas y vacunas. Si cambias de regente, el anterior pierde ese acceso; el historial se conserva.</p>
+@if(Model.Options.Count==0){<p>No hay veterinarios verificados asignados a clínicas activas.</p>}
+else{<form asp-action="Assign" asp-route-petId="@Model.PetId" method="post"><div class="form-group"><label for="memberId">Clínica y veterinario</label><select id="memberId" name="memberId" required><option value="">Selecciona un regente</option>@foreach(var option in Model.Options){<option value="@option.MemberId">@option.Clinic · @option.Vet</option>}</select></div><div class="checkbox-group"><input id="consent" name="consent" type="checkbox" value="true" required/><label for="consent">Autorizo el acceso de este veterinario al expediente de mi mascota.</label></div><button class="btn btn-primary" type="submit">Guardar autorización</button></form>}
+</section>

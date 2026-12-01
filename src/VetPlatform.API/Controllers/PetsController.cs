@@ -103,6 +103,18 @@ public class PetsController : MvcControllerBase
         return View(viewModel);
     }
 
+    [HttpGet("Pets/{id:guid}/qr")]
+    public async Task<IActionResult> Qr(Guid id, CancellationToken ct)
+    {
+        var pet = await _clinical.GetPetAsync(id, ct);
+        if (!pet.Success) return NotFound();
+        using var generator = new QRCoder.QRCodeGenerator();
+        using var data = generator.CreateQrCode(pet.Value!.QrCode, QRCoder.QRCodeGenerator.ECCLevel.Q);
+        using var image = new QRCoder.SvgQRCode(data);
+        Response.Headers.CacheControl = "private, no-store";
+        return Content(image.GetGraphic(6), "image/svg+xml");
+    }
+
     /// <summary>Pacientes del médico veterinario (relación de regencia activa).</summary>
     [HttpGet]
     [Authorize(Roles = nameof(UserRole.AttendingVet))]
