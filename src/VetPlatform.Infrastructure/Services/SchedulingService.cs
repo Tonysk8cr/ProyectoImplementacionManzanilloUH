@@ -16,6 +16,7 @@ public class SchedulingService : ISchedulingService
     private readonly IAppointmentRepository _appointments;
     private readonly IClinicRepository _clinics;
     private readonly IPetRepository _pets;
+    private readonly IUserRepository _users;
     private readonly INotificationService _notifications;
     private readonly IAuditService _audit;
     private readonly ICurrentUserService _user;
@@ -24,19 +25,25 @@ public class SchedulingService : ISchedulingService
     private readonly IValidator<BookAppointmentCommand> _bookValidator;
 
     public SchedulingService(IAvailabilitySlotRepository slots, IAppointmentRepository appointments, IClinicRepository clinics, IPetRepository pets,
-        INotificationService notifications, IAuditService audit, ICurrentUserService user, IUnitOfWork uow, TimeProvider time, IValidator<BookAppointmentCommand> bookValidator)
+        INotificationService notifications, IAuditService audit, ICurrentUserService user, IUnitOfWork uow, TimeProvider time, IValidator<BookAppointmentCommand> bookValidator, IUserRepository users)
     {
         _slots = slots; _appointments = appointments; _clinics = clinics; _pets = pets; _notifications = notifications;
-        _audit = audit; _user = user; _uow = uow; _time = time; _bookValidator = bookValidator;
+        _audit = audit; _user = user; _uow = uow; _time = time; _bookValidator = bookValidator; _users = users;
     }
 
     public async Task<Result<AvailabilitySlotDto>> CreateSlotAsync(CreateAvailabilitySlotCommand cmd, CancellationToken ct = default)
     {
         var clinic = await _clinics.GetByIdAsync(cmd.ClinicId, ct);
         if (clinic == null) return Result<AvailabilitySlotDto>.NotFound("Clínica no encontrada.");
-        var isAdmin = _user.IsInRole(UserRole.PlatformAdmin) || clinic.RepresentativeUserId == _user.UserId ||
-                      (_user.IsInRole(UserRole.ClinicAdmin) && _user.OrganizationIds.Contains(clinic.Id));
+        if (_user.UserId is not { } actor) return Result<AvailabilitySlotDto>.Forbidden();
+        var account = await _users.GetWithRolesAsync(actor, ct);
+        var isAdmin = _user.IsInRole(UserRole.PlatformAdmin) || clinic.RepresentativeUserId == actor ||
+                      (_user.IsInRole(UserRole.ClinicAdmin) && account?.HasRole(UserRole.ClinicAdmin, clinic.Id) == true);
         if (!isAdmin) return Result<AvailabilitySlotDto>.Forbidden();
+        if (clinic.Status != ClinicStatus.Active) return Result<AvailabilitySlotDto>.Invalid("La clínica no está activa.");
+        var veterinarian = await _users.GetWithRolesAsync(cmd.VetUserId, ct);
+        if (veterinarian == null || !veterinarian.IsVerified || veterinarian.IsSuspended || !veterinarian.ActiveRoles.Any(r => r.Role is UserRole.AttendingVet or UserRole.EmergencyVet or UserRole.ExternalVet))
+            return Result<AvailabilitySlotDto>.Invalid("Selecciona un veterinario verificado y activo.");
         if (cmd.EndTime <= cmd.StartTime) return Result<AvailabilitySlotDto>.Invalid("La hora de fin debe ser posterior al inicio.");
         if (cmd.StartTime <= _time.GetUtcNow()) return Result<AvailabilitySlotDto>.Invalid("La disponibilidad debe ser futura.");
         if (await _clinics.GetActiveMemberAsync(clinic.Id, cmd.VetUserId, ct) == null)
@@ -81,11 +88,23 @@ public class SchedulingService : ISchedulingService
                     return Result<AppointmentDto>.Conflict("La clínica ya no está disponible.");
                 if (await _clinics.GetActiveMemberAsync(slot.ClinicId, slot.VetUserId, ct) == null)
                     return Result<AppointmentDto>.Conflict("El veterinario ya no está disponible en esta clínica.");
+                var veterinarian = await _users.GetWithRolesAsync(slot.VetUserId, ct);
+                if (veterinarian is not { IsVerified: true, IsSuspended: false } || !veterinarian.ActiveRoles.Any(r => r.Role is UserRole.AttendingVet or UserRole.EmergencyVet or UserRole.ExternalVet))
+                    return Result<AppointmentDto>.Conflict("El veterinario ya no está disponible.");
 
                 slot.IsBooked = true;
                 slot.Version++; // optimistic concurrency token
-                var appt = new Appointment { PetId = pet.Id, OwnerId = pet.OwnerId, ClinicId = slot.ClinicId, VetUserId = slot.VetUserId,
-                    SlotId = slot.Id, CreatedAt = _time.GetUtcNow(), Status = Appointment.Statuses.Booked, Reason = cmd.Reason.Trim() };
+                var appt = new Appointment
+                {
+                    PetId = pet.Id,
+                    OwnerId = pet.OwnerId,
+                    ClinicId = slot.ClinicId,
+                    VetUserId = slot.VetUserId,
+                    SlotId = slot.Id,
+                    CreatedAt = _time.GetUtcNow(),
+                    Status = Appointment.Statuses.Booked,
+                    Reason = cmd.Reason.Trim()
+                };
                 await _appointments.AddAsync(appt, ct);
                 await _notifications.EnqueueAppointmentReminderAsync(pet.OwnerId, appt.Id, pet.Name, cmd.Reason.Trim(), slot.StartTime, ct);
                 await _notifications.EnqueueAsync(slot.VetUserId, "Nueva cita", $"Cita para {pet.Name} el {slot.StartTime:u}.", appt.Id, "Appointment", ct);

@@ -22,7 +22,8 @@ public class Pbi16AppointmentTests : IClassFixture<VetPlatformWebFactory>
         var petId = Guid.Parse(response.Headers.Location!.ToString().Split('/').Last());
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var vet = new User { FullName = "Veterinaria Ana", Email = $"{Guid.NewGuid()}@test.com", PasswordHash = "x" };
+        var vet = new User { FullName = "Veterinaria Ana", Email = $"{Guid.NewGuid()}@test.com", PasswordHash = "x", IsVerified = true };
+        vet.UserRoles.Add(new UserRoleAssignment { UserId = vet.Id, Role = VetPlatform.Domain.Enums.UserRole.AttendingVet });
         var clinic = new Clinic { Name = "Clínica de Luna", RepresentativeUserId = vet.Id };
         var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(3));
         // 23:30 local occurs on the next UTC day; the screen must retain the chosen local date.

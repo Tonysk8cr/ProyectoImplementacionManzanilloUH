@@ -1,0 +1,8 @@
+@model ConsultationFormViewModel
+@{ViewData["Title"]="Registrar atención";}
+<div class="page-header"><h1>Registrar atención de @Model.PetName</h1><a class="btn" asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId">Volver al expediente</a></div>
+<form class="card" method="post" asp-action="Create" asp-route-petId="@Model.PetId"><div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+<div class="form-group"><label asp-for="AttendedAt">Fecha y hora de atención (Costa Rica)</label><input asp-for="AttendedAt" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required/></div>
+<div class="form-group"><label asp-for="Notes">Notas clínicas</label><textarea asp-for="Notes" rows="7" maxlength="10000" required></textarea></div>
+<div class="form-group"><label asp-for="Instructions">Indicaciones</label><textarea asp-for="Instructions" rows="4" maxlength="5000"></textarea></div>
+<button type="submit" class="btn btn-primary">Guardar atención</button></form>

@@ -70,9 +70,14 @@ public static class DependencyInjection
             {
                 o.TokenValidationParameters = new TokenValidationParameters
                 {
-                    ValidateIssuer = true, ValidIssuer = jwt.Issuer, ValidateAudience = true, ValidAudience = jwt.Audience,
-                    ValidateIssuerSigningKey = true, IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
-                    ValidateLifetime = true, ClockSkew = TimeSpan.FromMinutes(1),
+                    ValidateIssuer = true,
+                    ValidIssuer = jwt.Issuer,
+                    ValidateAudience = true,
+                    ValidAudience = jwt.Audience,
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+                    ValidateLifetime = true,
+                    ClockSkew = TimeSpan.FromMinutes(1),
                 };
             });
         services.AddAuthorization(AuthorizationPolicies.Configure);
@@ -118,12 +123,15 @@ public static class DependencyInjection
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IClinicalService, ClinicalService>();
+        services.AddScoped<IVaccinationService, VaccinationService>();
         services.AddScoped<IClinicService, ClinicService>();
+        services.AddScoped<IClinicDirectoryService, ClinicDirectoryService>();
         services.AddScoped<IVetRelationshipService, VetRelationshipService>();
         services.AddScoped<IEmergencyService, EmergencyService>();
         services.AddScoped<IMarketplaceService, MarketplaceService>();
         services.AddScoped<ISchedulingService, SchedulingService>();
         services.AddScoped<IClinicAppointmentService, ClinicAppointmentService>();
+        services.AddScoped<IAppointmentOperationsService, AppointmentOperationsService>();
         services.AddScoped<IReminderService, ReminderService>();
         return services;
     }

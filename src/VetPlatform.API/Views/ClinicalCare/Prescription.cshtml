@@ -1,0 +1,10 @@
+@model PrescriptionFormViewModel
+@{ViewData["Title"]="Registrar receta";}
+<h1>Registrar receta</h1>
+<form class="card" method="post" asp-action="Prescription" asp-route-petId="@Model.PetId" asp-route-consultationId="@Model.ConsultationId"><div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+<div class="form-group"><label asp-for="Medication">Medicamento</label><input asp-for="Medication" maxlength="200" required/></div>
+<div class="form-group"><label asp-for="Dosage">Dosis</label><input asp-for="Dosage" maxlength="100" required/></div>
+<div class="form-group"><label asp-for="Route">Vía de administración</label><input asp-for="Route" maxlength="50" required/></div>
+<div class="form-group"><label asp-for="Frequency">Frecuencia indicada</label><input asp-for="Frequency" maxlength="100" required/></div>
+<div class="form-group"><label asp-for="DurationDays">Duración en días</label><input asp-for="DurationDays" type="number" min="1" max="365" required/></div>
+<button class="btn btn-primary" type="submit">Guardar receta</button><a class="btn" asp-controller="Pets" asp-action="Consultation" asp-route-id="@Model.PetId" asp-route-consultationId="@Model.ConsultationId">Volver a la consulta</a></form>

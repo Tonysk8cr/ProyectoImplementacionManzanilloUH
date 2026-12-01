@@ -1,6 +1,6 @@
 # PBI-17: Recordatorios para mascotas
 
-La pantalla **Recordatorios** del menú de propietario permite consultar sus citas y cuidados programados, registrar un cuidado con fecha y hora de Costa Rica y cancelar recordatorios de cuidados pendientes. Usa el mismo servicio y la misma base de datos que los endpoints descritos abajo. El estado `Disponible` indica que la cola lo marcó como enviado y que su contenido se puede consultar en la aplicación; no acredita un correo o push externo.
+La pantalla **Recordatorios** del menú de propietario permite consultar sus citas, cuidados y próximas dosis, registrar un cuidado con fecha y hora de Costa Rica y cancelar recordatorios de cuidados pendientes. Usa el mismo servicio y la misma base de datos que los endpoints descritos abajo. El estado `Disponible` indica que la cola lo marcó como enviado y que su contenido se puede consultar en la aplicación. El canal acordado es dentro de la aplicación; se excluyó expresamente el correo.
 
 Al reservar una cita se programa un recordatorio para su dueño, 24 horas antes del horario reservado. `BookAppointmentCommand` acepta `reason`, con valor predeterminado `Consulta veterinaria`. El mensaje incluye nombre de la mascota, motivo, fecha, hora y desplazamiento UTC.
 

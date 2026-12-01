@@ -12,12 +12,17 @@ public class ReminderService(AppDbContext db, ICurrentUserService user, TimeProv
 {
     public const string AppointmentReminder = "AppointmentReminder";
     public const string CareReminder = "CareReminder";
+    public const string VaccinationReminder = "VaccinationReminder";
     public static Notification Create(Guid owner, Guid relatedId, string type, string pet, string reason, DateTimeOffset at, DateTimeOffset now) => new()
     {
-        RecipientUserId = owner, RelatedEntityId = relatedId, RelatedEntityType = type,
+        RecipientUserId = owner,
+        RelatedEntityId = relatedId,
+        RelatedEntityType = type,
         Subject = "Recordatorio para tu mascota",
         Body = $"Mascota: {pet}. Motivo: {reason}. Fecha y hora: {at.ToOffset(TimeSpan.FromHours(-6)):yyyy-MM-dd HH:mm zzz}.",
-        CreatedAt = now, NotBefore = at.AddHours(-24), EventAt = at
+        CreatedAt = now,
+        NotBefore = at.AddHours(-24),
+        EventAt = at
     };
 
     public async Task<Result<ReminderDto>> ScheduleCareAsync(ScheduleCareCommand command, CancellationToken ct = default)
@@ -37,7 +42,7 @@ public class ReminderService(AppDbContext db, ICurrentUserService user, TimeProv
     public async Task<Result<IReadOnlyList<ReminderDto>>> GetMineAsync(CancellationToken ct = default)
     {
         var items = await db.Notifications.AsNoTracking().Where(n => n.RecipientUserId == user.UserId &&
-            (n.RelatedEntityType == AppointmentReminder || n.RelatedEntityType == CareReminder)).ToListAsync(ct);
+            (n.RelatedEntityType == AppointmentReminder || n.RelatedEntityType == CareReminder || n.RelatedEntityType == VaccinationReminder)).ToListAsync(ct);
         return Result<IReadOnlyList<ReminderDto>>.Ok(items.OrderBy(n => n.EventAt).Select(ToDto).ToList());
     }
 

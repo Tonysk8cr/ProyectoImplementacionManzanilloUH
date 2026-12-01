@@ -1,0 +1,36 @@
+@model ClinicPageViewModel
+@{ ViewData["Title"] = Model.Clinic.Name; }
+<div class="page-header"><div><h1>@Model.Clinic.Name</h1><p class="lead">Clínica veterinaria · Horarios en Costa Rica (UTC-6)</p></div><a class="btn" asp-action="Index">Volver a clínicas</a></div>
+<div asp-validation-summary="All" class="validation-summary" role="alert" tabindex="-1"></div>
+<section class="card"><dl class="summary-fields"><dt>Dirección</dt><dd>@(string.IsNullOrWhiteSpace(Model.Clinic.Address) ? "No registrada" : Model.Clinic.Address)</dd><dt>Teléfono</dt><dd>@(string.IsNullOrWhiteSpace(Model.Clinic.Phone) ? "No registrado" : Model.Clinic.Phone)</dd><dt>Estado</dt><dd>@(Model.Clinic.Status == "Active" ? "Activa" : Model.Clinic.Status == "Suspended" ? "Suspendida" : "Pendiente")</dd></dl>
+    <div class="action-row">
+    @if (Model.Clinic.CanManageAppointments) { <a class="btn btn-primary" asp-controller="ClinicAppointments" asp-action="Index" asp-route-clinicId="@Model.Clinic.Id">Gestionar citas de esta clínica</a> }
+    @if (User.IsInRole("PetOwner") && Model.Clinic.Status == "Active") { <a class="btn btn-primary" asp-controller="Appointments" asp-action="Index" asp-route-clinicId="@Model.Clinic.Id">Agendar en esta clínica</a> }
+    </div>
+</section>
+@if (Model.Clinic.CanPublishSlots)
+{
+    <p><a class="btn" asp-controller="ClinicAdministration" asp-action="Members" asp-route-clinicId="@Model.Clinic.Id">Administrar veterinarios de esta clínica</a></p>
+    <section class="card"><h2 class="card-title">Publicar un horario de atención</h2><p class="field-hint">Cada horario corresponde a una cita. Selecciona un integrante activo y una fecha futura; los horarios solapados se rechazan.</p>
+    @if (Model.Veterinarians.Count == 0) { <p role="status">No hay integrantes activos disponibles. El administrador debe asignar un veterinario a esta clínica antes de publicar horarios.</p> }
+    else
+    {
+        <form asp-action="Publish" asp-route-clinicId="@Model.Clinic.Id" method="post"><div class="grid">
+            <div class="form-group"><label asp-for="VetUserId">Veterinario</label><select asp-for="VetUserId" required><option value="">Selecciona un veterinario</option>@foreach (var vet in Model.Veterinarians) { <option value="@vet.Id">@vet.Name</option> }</select></div>
+            <div class="form-group"><label asp-for="StartTime">Inicio del turno</label><input asp-for="StartTime" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required /></div>
+            <div class="form-group"><label asp-for="EndTime">Fin del turno</label><input asp-for="EndTime" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required /></div>
+        </div><button type="submit" class="btn btn-primary">Publicar horario</button></form>
+    }
+    </section>
+}
+<section class="card"><h2 class="card-title">Próximos horarios libres</h2>
+@if (Model.Slots.Count == 0) { <p role="status">Esta clínica no tiene horarios futuros libres publicados. Consulta con la clínica para conocer su próxima disponibilidad.</p> }
+else
+{
+    <div class="appointment-table-wrap"><table class="table"><thead><tr><th>Fecha</th><th>Inicio</th><th>Fin</th><th>Reserva</th></tr></thead><tbody>@foreach (var slot in Model.Slots)
+    {
+        var start = slot.StartTime.ToOffset(TimeSpan.FromHours(-6));
+        <tr><td>@start.ToString("dd/MM/yyyy")</td><td>@start.ToString("HH:mm")</td><td>@slot.EndTime.ToOffset(TimeSpan.FromHours(-6)).ToString("HH:mm")</td><td>@if (User.IsInRole("PetOwner")) { <a class="btn" asp-controller="Appointments" asp-action="Index" asp-route-clinicId="@Model.Clinic.Id" asp-route-date="@start.ToString("yyyy-MM-dd")">Elegir mascota y reservar</a> } else { <span>Disponible para reserva</span> }</td></tr>
+    }</tbody></table></div>
+}
+</section>

@@ -21,6 +21,10 @@
 {
     var fecha = consultation.AttendanceDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
     <article class="card">
+        @if(User.IsInRole("AttendingVet"))
+        {
+            <div class="action-row"><a class="btn" asp-controller="ClinicalCare" asp-action="Prescription" asp-route-petId="@pet.Id" asp-route-consultationId="@consultation.Id">Registrar receta</a><a class="btn" asp-controller="ClinicalCare" asp-action="Addendum" asp-route-petId="@pet.Id" asp-route-consultationId="@consultation.Id">Agregar adenda</a></div>
+        }
         <div class="consultation-header">
             <h2 class="card-title">Consulta · <time datetime="@consultation.AttendanceDate.ToString("o")">@fecha</time></h2>
             <span class="badge">@consultation.Status</span>

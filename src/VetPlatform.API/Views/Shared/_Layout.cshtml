@@ -22,6 +22,7 @@
                 <a asp-controller="Home" asp-action="Index" aria-current="@(IsCurrent("Home") ? "page" : null)">Inicio</a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
+                    <a asp-controller="ClinicDirectory" asp-action="Index" aria-current="@(IsCurrent("ClinicDirectory") ? "page" : null)">Clínicas</a>
                     @if (User.IsInRole("AttendingVet"))
                     {
                         <a asp-controller="Pets" asp-action="Patients" aria-current="@(IsCurrent("Pets", "Patients") ? "page" : null)">Mis pacientes</a>
@@ -29,6 +30,7 @@
                     @if (isOwner)
                     {
                         <a asp-controller="Pets" asp-action="Index" aria-current="@(IsCurrent("Pets", "Index") ? "page" : null)">Mis mascotas</a>
+                        <a asp-controller="MyAppointments" asp-action="Index" aria-current="@(IsCurrent("MyAppointments") ? "page" : null)">Mis citas</a>
                         <a asp-controller="Appointments" asp-action="Index" aria-current="@(IsCurrent("Appointments") ? "page" : null)">Agendar Cita</a>
                         <a asp-controller="OwnerProfile" asp-action="Index" aria-current="@(IsCurrent("OwnerProfile") ? "page" : null)">Mi perfil</a>
                         <a asp-controller="MyReminders" asp-action="Index" aria-current="@(IsCurrent("MyReminders") ? "page" : null)">Recordatorios</a>

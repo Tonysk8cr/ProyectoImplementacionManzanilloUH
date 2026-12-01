@@ -18,6 +18,7 @@ else
         <h2 class="card-title">1. Mascota y día de la consulta</h2>
         <form asp-action="Index" method="get" data-appointment-filters>
             <div class="grid">
+                <div class="form-group"><label asp-for="ClinicId">Clínica</label><select asp-for="ClinicId"><option value="">Todas las clínicas</option>@foreach (var clinic in Model.Clinics) { <option value="@clinic.Id">@clinic.Name</option> }</select></div>
                 <div class="form-group">
                     <label asp-for="PetId">Tu mascota</label>
                     <select asp-for="PetId" required>
@@ -52,6 +53,7 @@ else
             else
             {
                 <form asp-action="Confirm" method="post">
+                    <input name="ClinicId" type="hidden" value="@Model.ClinicId" />
                     <input name="PetId" type="hidden" value="@Model.PetId" />
                     <input name="Date" type="hidden" value="@Model.Date?.ToString("yyyy-MM-dd")" />
                     <input name="Reason" type="hidden" value="@Model.Reason" />

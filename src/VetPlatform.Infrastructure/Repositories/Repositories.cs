@@ -158,6 +158,8 @@ public class AvailabilitySlotRepository : BaseRepository<AvailabilitySlot>, IAva
         if (onlyFree) q = q.Where(s => !s.IsBooked &&
             !Db.Appointments.Any(a => a.SlotId == s.Id && a.Status == Appointment.Statuses.Booked) &&
             Db.Clinics.Any(c => c.Id == s.ClinicId && c.Status == ClinicStatus.Active) &&
+            Db.Users.Any(u => u.Id == s.VetUserId && u.IsVerified && !u.IsSuspended) &&
+            Db.UserRoleAssignments.Any(r => r.UserId == s.VetUserId && r.RevokedAt == null && (r.Role == UserRole.AttendingVet || r.Role == UserRole.EmergencyVet || r.Role == UserRole.ExternalVet)) &&
             Db.ClinicMembers.Any(m => m.ClinicId == s.ClinicId && m.UserId == s.VetUserId && m.LeftAt == null));
         var list = await q.ToListAsync(ct);
         if (date.HasValue) list = list.Where(s => DateOnly.FromDateTime(s.StartTime.UtcDateTime) == date).ToList();

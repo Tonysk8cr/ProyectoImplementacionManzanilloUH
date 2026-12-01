@@ -1,0 +1,10 @@
+@model VaccinationFormViewModel
+@{ViewData["Title"]="Registrar vacuna";}
+<div class="page-header"><h1>Registrar vacuna de @Model.PetName</h1><a class="btn" asp-action="Index" asp-route-petId="@Model.PetId">Volver a vacunas</a></div>
+<form class="card" method="post" asp-action="Create" asp-route-petId="@Model.PetId"><div asp-validation-summary="All" class="validation-summary" role="alert"></div><div class="grid">
+<div class="form-group"><label asp-for="Vaccine">Vacuna aplicada</label><input asp-for="Vaccine" maxlength="200" required/></div>
+<div class="form-group"><label asp-for="Batch">Lote</label><input asp-for="Batch" maxlength="100"/></div>
+<div class="form-group"><label asp-for="Dose">Dosis registrada</label><input asp-for="Dose" maxlength="100"/></div>
+<div class="form-group"><label asp-for="AppliedAt">Aplicación (Costa Rica)</label><input asp-for="AppliedAt" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required/></div>
+<div class="form-group"><label asp-for="NextDoseAt">Próxima dosis, si corresponde</label><input asp-for="NextDoseAt" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}"/></div></div>
+<div class="form-group"><label asp-for="Notes">Observaciones</label><textarea asp-for="Notes" rows="4" maxlength="2000"></textarea></div><button class="btn btn-primary" type="submit">Guardar vacuna</button></form>

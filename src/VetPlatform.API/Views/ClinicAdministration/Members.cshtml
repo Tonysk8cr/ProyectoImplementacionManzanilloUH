@@ -1,0 +1,8 @@
+@model ClinicMembersViewModel
+@{ViewData["Title"]="Veterinarios de la clínica";}
+<div class="page-header"><h1>Veterinarios de @Model.Clinic</h1><a class="btn" asp-controller="ClinicDirectory" asp-action="Details" asp-route-id="@Model.ClinicId">Volver a la clínica</a></div>
+<div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+<section class="card"><h2 class="card-title">Integrantes activos</h2>@if(Model.Members.Count==0){<p>No hay veterinarios asignados.</p>}
+@foreach(var member in Model.Members){<div class="action-row"><p>@member.Name · @member.Email</p><form asp-action="RemoveMember" method="post"><input name="clinicId" value="@Model.ClinicId" type="hidden"/><input name="userId" value="@member.Id" type="hidden"/><button class="btn btn-danger" type="submit">Retirar de la clínica</button></form></div>}</section>
+<section class="card"><h2 class="card-title">Asignar veterinario verificado</h2>@if(Model.Candidates.Count==0){<p>No hay candidatos verificados disponibles. El administrador de plataforma puede registrar nuevos profesionales.</p>}
+else{<form asp-action="AddMember" method="post"><input type="hidden" name="clinicId" value="@Model.ClinicId"/><div class="form-group"><label for="userId">Veterinario</label><select id="userId" name="userId" required><option value="">Selecciona un veterinario</option>@foreach(var user in Model.Candidates){<option value="@user.Id">@user.Name · @user.Email</option>}</select></div><button class="btn btn-primary" type="submit">Asignar a la clínica</button></form>}</section>
