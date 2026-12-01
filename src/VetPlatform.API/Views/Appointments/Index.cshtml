@@ -16,7 +16,7 @@ else
 {
     <section class="card">
         <h2 class="card-title">1. Mascota y día de la consulta</h2>
-        <form asp-action="Index" method="get">
+        <form asp-action="Index" method="get" data-appointment-filters>
             <div class="grid">
                 <div class="form-group">
                     <label asp-for="PetId">Tu mascota</label>
@@ -36,11 +36,12 @@ else
                 </div>
             </div>
             <button class="btn btn-primary" type="submit">Ver horarios disponibles</button>
+            <p class="field-hint" data-appointment-refresh-note role="status" hidden>Cambiaste los datos de la consulta. Vuelve a consultar los horarios antes de confirmar.</p>
         </form>
     </section>
     @if (Model.PetId.HasValue && Model.Pets.Any(p => p.Id == Model.PetId))
     {
-        <section class="card">
+        <section class="card" data-appointment-options>
             <h2 class="card-title">2. Elige un horario y confirma</h2>
             <p>Para <strong>@Model.Pets.First(p => p.Id == Model.PetId).Name</strong> · @Model.Date?.ToString("dd/MM/yyyy") · @Model.Reason</p>
             <p class="field-hint">Todos los horarios se muestran en hora de Costa Rica (UTC-6).</p>

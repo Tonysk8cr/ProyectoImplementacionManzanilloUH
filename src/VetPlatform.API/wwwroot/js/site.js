@@ -1,0 +1,29 @@
+document.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest("[data-password-toggle]") : null;
+    if (!button) return;
+    const input = document.getElementById(button.dataset.passwordToggle);
+    if (!input || !["password", "text"].includes(input.type)) return;
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    button.textContent = show ? "Ocultar" : "Mostrar";
+    button.setAttribute("aria-pressed", String(show));
+    const label = button.dataset.passwordToggle === "ConfirmPassword" ? "confirmación de contraseña" : "contraseña";
+    button.setAttribute("aria-label", `${show ? "Ocultar" : "Mostrar"} ${label}`);
+});
+
+document.querySelector("[data-appointment-filters]")?.addEventListener("input", () => {
+    const options = document.querySelector("[data-appointment-options]");
+    if (!options) return;
+    options.hidden = true;
+    options.querySelectorAll("select, button[type='submit']").forEach(control => { control.disabled = true; });
+    const note = document.querySelector("[data-appointment-refresh-note]");
+    if (note) note.hidden = false;
+});
+
+const validationSummary = document.querySelector(".validation-summary-errors");
+if (validationSummary) {
+    validationSummary.setAttribute("tabindex", "-1");
+    validationSummary.focus();
+} else {
+    document.querySelector(".input-validation-error")?.focus();
+}

@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.Data.SqlClient;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
@@ -31,6 +32,16 @@ public static class DependencyInjection
         if (string.IsNullOrWhiteSpace(connectionString))
             throw new InvalidOperationException(
                 "Falta ConnectionStrings:DefaultConnection. Configúrela en appsettings.Production.json o en la variable ConnectionStrings__DefaultConnection (ver database/SOMEE.md).");
+        try
+        {
+            var connection = new SqlConnectionStringBuilder(connectionString);
+            if (string.IsNullOrWhiteSpace(connection.DataSource) || string.IsNullOrWhiteSpace(connection.InitialCatalog))
+                throw new ArgumentException();
+        }
+        catch (ArgumentException)
+        {
+            throw new InvalidOperationException("ConnectionStrings:DefaultConnection debe ser una conexión de SQL Server con servidor y base de datos. Para Somee, use la cadena privada configurada en User Secrets o variables de entorno.");
+        }
         services.AddDbContext<AppDbContext>(o => o.UseSqlServer(connectionString));
         services.AddInfrastructureCore(config);
 

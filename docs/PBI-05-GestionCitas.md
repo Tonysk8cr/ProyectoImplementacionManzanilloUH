@@ -31,7 +31,9 @@ La rama actual usa `UseSqlServer`. Se corrigieron los tipos y metadatos de las m
 
 Para una base administrada por EF Migrations, aplicar las migraciones con el procedimiento de despliegue del proyecto. Para una base Somee inicializada mediante el script SQL original, el administrador puede revisar y ejecutar `database/PBI05_Citas.sql` si faltan las columnas de motivo o recordatorios. Ese script es aditivo e idempotente; no crea citas ni datos de prueba y no modifica el historial de migraciones de EF. No combinar ambos mecanismos sin revisar el historial de la base.
 
-La conexión real de Somee no está en los archivos de configuración disponibles en este repositorio: `appsettings.json` tiene la conexión vacía y Development usa LocalDB. El README indica que la cadena compartida se obtiene por el canal privado y se configura fuera del control de versiones. Por tanto, las pruebas locales no acreditan una conexión al servidor compartido. Falta configurar esa cadena y comprobar `/health` y el módulo con una cuenta de personal de la clínica para completar la validación en Somee.
+La conexión real de Somee se configura fuera del control de versiones: en User Secrets para Development o en `appsettings.Production.json` local e ignorado para el perfil Somee. Las migraciones automáticas permanecen desactivadas en la base compartida.
+
+El 30/11/2026 se verificó la conexión con Somee y se aplicó el script aditivo a las tres columnas faltantes (`Appointments.Reason`, `Notifications.EventAt` y `Notifications.NotBefore`). La comparación posterior encontró todas las columnas del modelo. El arranque con la conexión real, la portada, login, registro y `/health` respondieron HTTP 200; el chequeo de salud devolvió `database: ok`. Estas comprobaciones no sustituyen la aceptación funcional de QA con las cuentas reales del personal.
 
 ## QA
 

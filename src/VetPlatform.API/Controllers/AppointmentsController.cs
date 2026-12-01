@@ -50,7 +50,7 @@ public class AppointmentsController(IClinicalService clinical, ISchedulingServic
                              join slot in db.AvailabilitySlots on a.SlotId equals slot.Id
                              join clinic in db.Clinics on a.ClinicId equals clinic.Id
                              where a.Id == id && a.OwnerId == CurrentUserId
-                             select new AppointmentConfirmationViewModel(pet.Name, a.Reason, slot.StartTime, clinic.Name)).FirstOrDefaultAsync(ct);
+                             select new AppointmentConfirmationViewModel(pet.Name, a.Reason, slot.StartTime, clinic.Name, a.Status)).FirstOrDefaultAsync(ct);
         if (summary == null) return NotFound();
         return View(summary with { StartTime = summary.StartTime.ToOffset(LocalOffset) });
     }

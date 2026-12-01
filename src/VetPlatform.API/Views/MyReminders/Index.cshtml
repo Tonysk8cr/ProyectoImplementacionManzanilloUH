@@ -1,0 +1,42 @@
+@model MyRemindersViewModel
+@{ ViewData["Title"] = "Mis recordatorios"; }
+<div class="page-header"><div><h1>Mis recordatorios</h1><p class="lead">Consulta las próximas citas y cuidados de tus mascotas. Hora de Costa Rica (UTC-6).</p></div></div>
+<div asp-validation-summary="All" class="validation-summary" role="alert" tabindex="-1"></div>
+<section class="card">
+    <h2 class="card-title">Programar un cuidado</h2>
+    @if (Model.Pets.Count == 0)
+    {
+        <p>Registra una mascota para programar sus cuidados.</p><a class="btn btn-primary" asp-controller="Pets" asp-action="Create">Registrar mascota</a>
+    }
+    else
+    {
+        <form asp-action="Schedule" method="post">
+            <div class="grid">
+                <div class="form-group"><label asp-for="PetId">Mascota</label><select asp-for="PetId" required><option value="">Selecciona tu mascota</option>@foreach (var pet in Model.Pets) { <option value="@pet.Id">@pet.Name</option> }</select></div>
+                <div class="form-group"><label asp-for="Reason">Cuidado o motivo</label><input asp-for="Reason" maxlength="500" placeholder="Ej.: desparasitación" required /></div>
+                <div class="form-group"><label asp-for="CareAt">Fecha y hora del cuidado</label><input asp-for="CareAt" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required /></div>
+            </div>
+            <button class="btn btn-primary" type="submit">Programar cuidado</button>
+        </form>
+    }
+</section>
+<h2>Citas y cuidados programados</h2>
+@if (Model.Reminders.Count == 0)
+{
+    <div class="empty-state"><p>Aún no tienes recordatorios. Aparecerán al reservar una cita o programar un cuidado.</p><a class="btn" asp-controller="Appointments" asp-action="Index">Agendar Cita</a></div>
+}
+else
+{
+    <div class="grid">
+    @foreach (var item in Model.Reminders)
+    {
+        <article class="card"><span class="badge">@MyRemindersViewModel.StatusLabel(item.Status)</span><h3>@item.Subject</h3><p>@item.Body</p>
+            @if (item.EventAt.HasValue) { <p class="field-hint">Fecha del evento en Costa Rica: @item.EventAt.Value.ToOffset(TimeSpan.FromHours(-6)).ToString("dd/MM/yyyy HH:mm")</p> }
+            @if (item.Type == "CareReminder" && item.Status is "Pending" or "Failed")
+            {
+                <form asp-action="Cancel" method="post"><input type="hidden" name="id" value="@item.Id" /><button type="submit" class="btn btn-danger">Cancelar cuidado</button></form>
+            }
+        </article>
+    }
+    </div>
+}

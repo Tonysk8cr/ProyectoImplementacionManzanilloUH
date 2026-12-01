@@ -1,10 +1,21 @@
 @model AppointmentConfirmationViewModel
-@{ ViewData["Title"] = "Cita confirmada"; }
+@{
+    var isBooked = Model.Status == "Booked";
+    var statusLabel = ClinicAppointmentsViewModel.StatusLabel(Model.Status);
+    ViewData["Title"] = isBooked ? "Cita confirmada" : $"Cita: {statusLabel}";
+}
 
 <section class="card">
-    <h1>Cita guardada correctamente</h1>
-    <p class="alert alert-success" role="status">Tu cita para @Model.Pet quedó confirmada.</p>
-    <dl>
+    <h1>@(isBooked ? "Cita guardada correctamente" : $"Estado de la cita: {statusLabel}")</h1>
+    @if (isBooked)
+    {
+        <p class="alert alert-success" role="status">Tu cita para @Model.Pet quedó confirmada.</p>
+    }
+    else
+    {
+        <p class="alert @(Model.Status == "Cancelled" ? "alert-danger" : "alert-success")" role="status">El estado actual de la cita para @Model.Pet es: @statusLabel.</p>
+    }
+    <dl class="summary-fields">
         <dt>Mascota</dt><dd>@Model.Pet</dd>
         <dt>Fecha</dt><dd>@Model.StartTime.ToString("dd/MM/yyyy")</dd>
         <dt>Hora</dt><dd>@Model.StartTime.ToString("HH:mm") (Costa Rica, UTC-6)</dd>

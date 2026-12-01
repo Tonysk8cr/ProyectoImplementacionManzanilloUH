@@ -45,27 +45,30 @@ public class OwnerService : IOwnerService
         if (await _profiles.IdentificationExistsAsync(identification, null, ct))
             return Result<UserDto>.Conflict("Ya existe un propietario registrado con esa identificación.");
 
-        // 1) Cuenta: reutiliza el registro existente (valida correo, contraseña y nombre) y siempre crea un PetOwner.
-        var registered = await _auth.RegisterAsync(
-            new RegisterUserCommand(cmd.Email, cmd.Password, cmd.FullName, UserRole.PetOwner), ct);
-        if (!registered.Success || registered.Value is null) return registered;
-
-        // 2) Datos del propietario. Si este paso fallara, la cuenta ya existe y el propietario
-        //    puede completar sus datos después desde "Mi perfil".
-        var now = _time.GetUtcNow();
-        var profile = new OwnerProfile
+        // Account, owner profile and audit must commit together; a profile failure must not leave an unusable account.
+        return await _uow.ExecuteInTransactionAsync(async () =>
         {
-            UserId = registered.Value.Id,
-            IdentificationNumber = identification,
-            Phone = cmd.Phone.Trim(),
-            Address = string.IsNullOrWhiteSpace(cmd.Address) ? null : cmd.Address.Trim(),
-            CreatedAt = now,
-            UpdatedAt = now
-        };
-        await _profiles.AddAsync(profile, ct);
-        await _uow.SaveChangesAsync(ct);
-        await _audit.LogAsync(registered.Value.Id, AuditAction.Create, "OwnerProfile", profile.Id.ToString(), null, AuditLog.Results.Allowed, null, ct);
-        return registered;
+            // 1) Cuenta: reutiliza el registro existente (valida correo, contraseña y nombre) y siempre crea un PetOwner.
+            var registered = await _auth.RegisterAsync(
+                new RegisterUserCommand(cmd.Email, cmd.Password, cmd.FullName, UserRole.PetOwner), ct);
+            if (!registered.Success || registered.Value is null) return registered;
+
+            // 2) Datos del propietario, dentro de la misma transacción de la cuenta.
+            var now = _time.GetUtcNow();
+            var profile = new OwnerProfile
+            {
+                UserId = registered.Value.Id,
+                IdentificationNumber = identification,
+                Phone = cmd.Phone.Trim(),
+                Address = string.IsNullOrWhiteSpace(cmd.Address) ? null : cmd.Address.Trim(),
+                CreatedAt = now,
+                UpdatedAt = now
+            };
+            await _profiles.AddAsync(profile, ct);
+            await _uow.SaveChangesAsync(ct);
+            await _audit.LogAsync(registered.Value.Id, AuditAction.Create, "OwnerProfile", profile.Id.ToString(), null, AuditLog.Results.Allowed, null, ct);
+            return registered;
+        }, ct);
     }
 
     public async Task<Result<OwnerProfileDto>> GetMyProfileAsync(CancellationToken ct = default)

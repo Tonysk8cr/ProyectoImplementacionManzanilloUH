@@ -3,7 +3,7 @@ using VetPlatform.Application.Common;
 namespace VetPlatform.Application.Features.Scheduling;
 
 public record ScheduleCareCommand(Guid PetId, string Reason, DateTimeOffset DateTime);
-public record ReminderDto(Guid Id, string Subject, string Body, DateTimeOffset? EventAt, string Status);
+public record ReminderDto(Guid Id, string Subject, string Body, DateTimeOffset? EventAt, string Status, string? Type = null);
 
 public interface IReminderService
 {
