@@ -39,11 +39,11 @@ public class UserRepository : BaseRepository<User>, IUserRepository
 {
     public UserRepository(AppDbContext db) : base(db) { }
     public Task<User?> GetByEmailAsync(string email, CancellationToken ct = default) =>
-        Set.Include(u => u.UserRoles).FirstOrDefaultAsync(u => u.Email == email.ToLower(), ct);
+        Set.Include(u => u.UserRoles).FirstOrDefaultAsync(u => u.Email == email.Trim().ToLowerInvariant(), ct);
     public Task<User?> GetWithRolesAsync(Guid id, CancellationToken ct = default) =>
         Set.Include(u => u.UserRoles).FirstOrDefaultAsync(u => u.Id == id, ct);
     public Task<bool> EmailExistsAsync(string email, CancellationToken ct = default) =>
-        Set.IgnoreQueryFilters().AnyAsync(u => u.Email == email.ToLower(), ct);
+        Set.IgnoreQueryFilters().AnyAsync(u => u.Email == email.Trim().ToLowerInvariant(), ct);
     public async Task AddRoleAsync(UserRoleAssignment a, CancellationToken ct = default) => await Db.UserRoleAssignments.AddAsync(a, ct);
 }
 
