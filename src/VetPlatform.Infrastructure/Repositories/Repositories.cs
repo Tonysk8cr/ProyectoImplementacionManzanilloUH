@@ -60,6 +60,14 @@ public class ClinicRepository : BaseRepository<Clinic>, IClinicRepository
     public Task<ClinicMember?> GetActiveMemberAsync(Guid clinicId, Guid userId, CancellationToken ct = default) =>
         Db.ClinicMembers.FirstOrDefaultAsync(m => m.ClinicId == clinicId && m.UserId == userId && m.LeftAt == null, ct);
     public async Task AddMemberAsync(ClinicMember m, CancellationToken ct = default) => await Db.ClinicMembers.AddAsync(m, ct);
+    public async Task<Guid?> GetActiveClinicIdForMemberAsync(Guid userId, CancellationToken ct = default)
+    {
+        // Ordered in memory: SQLite (tests) can't ORDER BY DateTimeOffset, and a vet has only a few memberships.
+        var memberships = await Db.ClinicMembers
+            .Where(m => m.UserId == userId && m.LeftAt == null && Set.Any(c => c.Id == m.ClinicId && c.Status == ClinicStatus.Active))
+            .Select(m => new { m.ClinicId, m.JoinedAt }).ToListAsync(ct);
+        return memberships.OrderBy(m => m.JoinedAt).Select(m => (Guid?)m.ClinicId).FirstOrDefault();
+    }
 }
 
 public class StoreRepository : BaseRepository<Store>, IStoreRepository
@@ -80,6 +88,12 @@ public class PetRepository : BaseRepository<Pet>, IPetRepository
     public async Task<IReadOnlyList<Pet>> GetByAttendingVetAsync(Guid vetUserId, CancellationToken ct = default) =>
         await Set.Where(p => Db.AttendingVetRelationships.Any(r => r.PetId == p.Id && r.VetUserId == vetUserId && r.IsActive))
             .OrderBy(p => p.Name).ToListAsync(ct);
+    public Task<bool> ExistsForOwnerAsync(Guid ownerId, string name, string species, CancellationToken ct = default)
+    {
+        var n = name.Trim().ToLower();
+        var s = species.Trim().ToLower();
+        return Set.AnyAsync(p => p.OwnerId == ownerId && p.Name.Trim().ToLower() == n && p.Species.Trim().ToLower() == s, ct);
+    }
 }
 
 public class ClinicalRecordRepository : BaseRepository<ClinicalRecord>, IClinicalRecordRepository

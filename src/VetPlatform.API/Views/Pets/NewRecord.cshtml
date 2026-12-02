@@ -1,0 +1,40 @@
+@model VetPlatform.API.ViewModels.ClinicalRecordFormViewModel
+@{
+    ViewData["Title"] = "Nuevo expediente";
+}
+
+<div class="form-card">
+    <h1>Nuevo expediente</h1>
+    <p class="lead">Registra una mascota nueva y su expediente clínico único, asociado a su dueño.</p>
+
+    <form asp-action="NewRecord" method="post" novalidate>
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+        <fieldset class="form-section">
+            <legend>Dueño</legend>
+            <div class="form-group">
+                <label asp-for="OwnerLookup"></label>
+                <input asp-for="OwnerLookup" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="owner-hint" />
+                <p id="owner-hint" class="field-hint">El dueño debe tener una cuenta registrada en la plataforma.</p>
+                <span asp-validation-for="OwnerLookup" class="field-validation-error"></span>
+            </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+            <legend>Mascota</legend>
+            <partial name="_PetFields" model="Model" />
+        </fieldset>
+
+        <div class="checkbox-group">
+            <input asp-for="OwnerConsent" />
+            <label asp-for="OwnerConsent"></label>
+        </div>
+        <span asp-validation-for="OwnerConsent" class="field-validation-error"></span>
+
+        <button type="submit" class="btn btn-primary btn-block">Registrar expediente</button>
+    </form>
+
+    <p class="lead" style="margin-top:1rem; text-align:center;">
+        <a asp-action="Patients">Volver a mis pacientes</a>
+    </p>
+</div>

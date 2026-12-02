@@ -15,4 +15,6 @@ public interface IPetRepository : IBaseRepository<Pet>
     Task<Pet?> GetByQrCodeAsync(string qrCode, CancellationToken ct = default);
     Task<IReadOnlyList<Pet>> GetByOwnerAsync(Guid ownerId, CancellationToken ct = default);
     Task<IReadOnlyList<Pet>> GetByAttendingVetAsync(Guid vetUserId, CancellationToken ct = default);
+    /// <summary>F41/T45: misma mascota = mismo dueño, nombre y especie (sin distinguir mayúsculas ni espacios extremos).</summary>
+    Task<bool> ExistsForOwnerAsync(Guid ownerId, string name, string species, CancellationToken ct = default);
 }
