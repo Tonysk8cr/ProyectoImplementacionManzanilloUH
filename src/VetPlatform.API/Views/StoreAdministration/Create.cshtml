@@ -1,0 +1,17 @@
+@model CreateStoreViewModel
+@{ ViewData["Title"] = "Nueva tienda"; }
+<h1>Nueva tienda</h1>
+<form class="form-card" asp-action="Create" method="post">
+    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+    <h2>Tienda</h2>
+    <div class="form-group"><label asp-for="StoreName">Nombre de la tienda</label><input asp-for="StoreName" maxlength="200" required /><span asp-validation-for="StoreName" class="field-error"></span></div>
+    <div class="form-group"><label asp-for="Address">Dirección (opcional)</label><input asp-for="Address" maxlength="300" /></div>
+    <h2>Operador de la tienda</h2>
+    <p class="field-hint">Se crea una cuenta verificada con rol de operador. Solo esa cuenta podrá gestionar productos, inventario y pedidos de la tienda.</p>
+    <div class="form-group"><label asp-for="OperatorFullName">Nombre completo</label><input asp-for="OperatorFullName" maxlength="200" required /><span asp-validation-for="OperatorFullName" class="field-error"></span></div>
+    <div class="form-group"><label asp-for="OperatorEmail">Correo</label><input asp-for="OperatorEmail" type="email" autocomplete="off" required /><span asp-validation-for="OperatorEmail" class="field-error"></span></div>
+    <div class="form-group"><label asp-for="OperatorPassword">Contraseña inicial</label><input asp-for="OperatorPassword" autocomplete="new-password" required />
+        <p class="field-hint">Mínimo 8 caracteres, una mayúscula y un número. Compártela por un canal privado.</p><span asp-validation-for="OperatorPassword" class="field-error"></span></div>
+    <button class="btn btn-primary" type="submit">Crear tienda</button>
+    <a class="btn" asp-action="Index">Volver</a>
+</form>

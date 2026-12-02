@@ -1,0 +1,23 @@
+@model StoreOrdersViewModel
+@using VetPlatform.Application.Features.Marketplace
+@{ ViewData["Title"] = $"Pedidos de {Model.Store.Name}"; }
+<div class="page-header"><div><h1>Pedidos de @Model.Store.Name</h1><p class="lead">Acepta o rechaza los pendientes y avanza los aceptados hasta la entrega. Hora de Costa Rica.</p></div>
+    <a class="btn" asp-controller="StoreManagement" asp-action="Products" asp-route-storeId="@Model.Store.Id">Productos</a></div>
+@if (Model.Orders.Count == 0)
+{
+    <div class="empty-state" role="status"><p>Todavía no hay pedidos.</p></div>
+}
+else
+{
+    <div class="appointment-table-wrap">
+        <table class="table"><caption>Pedidos (más recientes primero)</caption>
+            <thead><tr><th>Fecha</th><th>Comprador</th><th>Unidades</th><th>Total</th><th>Estado</th><th>Detalle</th></tr></thead>
+            <tbody>@foreach (var o in Model.Orders)
+            {
+                <tr><td>@o.CreatedAt.ToOffset(TimeSpan.FromHours(-6)).ToString("dd/MM/yyyy HH:mm")</td><td>@o.BuyerName</td><td>@o.Items.Sum(i => i.Quantity)</td><td>@Money.Crc(o.Total)</td>
+                    <td><span class="badge status-@o.Status.ToLowerInvariant()">@OrderStatusText.Label(o.Status)</span></td>
+                    <td><a class="btn" asp-action="Details" asp-route-id="@o.Id">Ver pedido</a></td></tr>
+            }</tbody>
+        </table>
+    </div>
+}

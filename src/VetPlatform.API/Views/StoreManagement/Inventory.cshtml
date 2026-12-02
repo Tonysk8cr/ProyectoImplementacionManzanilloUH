@@ -1,0 +1,35 @@
+@model InventoryViewModel
+@{ var p = Model.Product!; ViewData["Title"] = $"Inventario de {p.Name}"; }
+<div class="page-header"><div><h1>Inventario: @p.Name</h1><p class="lead">@Money.Crc(p.Price) · @(p.IsPublished ? "Publicado" : "Borrador (no visible en el catálogo)")</p></div>
+    <a class="btn" asp-action="Products" asp-route-storeId="@p.StoreId">Volver a productos</a></div>
+<dl class="detail-list">
+    <div><dt>En bodega</dt><dd>@p.StockOnHand</dd></div>
+    <div><dt>Reservado por pedidos</dt><dd>@p.ReservedStock</dd></div>
+    <div><dt>Disponible para venta</dt><dd>@p.AvailableStock</dd></div>
+</dl>
+<form class="card" asp-action="Inventory" asp-route-id="@p.Id" method="post">
+    <h2>Registrar movimiento</h2>
+    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+    <div class="form-group"><label asp-for="Quantity">Cantidad</label><input asp-for="Quantity" type="number" min="-100000" max="100000" step="1" required />
+        <p class="field-hint">Positiva para entradas (compra, devolución) y negativa para salidas (merma, ajuste). No puede dejar la bodega por debajo de lo reservado.</p>
+        <span asp-validation-for="Quantity" class="field-error"></span></div>
+    <div class="form-group"><label asp-for="Reason">Motivo</label><input asp-for="Reason" maxlength="500" required /><span asp-validation-for="Reason" class="field-error"></span></div>
+    <button class="btn btn-primary" type="submit">Registrar movimiento</button>
+</form>
+<h2 class="section-heading">Historial</h2>
+@if (Model.Movements.Count == 0)
+{
+    <div class="empty-state" role="status"><p>Sin movimientos todavía.</p></div>
+}
+else
+{
+    <div class="appointment-table-wrap">
+        <table class="table"><caption>Movimientos de inventario (más recientes primero)</caption>
+            <thead><tr><th>Fecha</th><th>Cantidad</th><th>Motivo</th></tr></thead>
+            <tbody>@foreach (var m in Model.Movements)
+            {
+                <tr><td>@m.CreatedAt.ToOffset(TimeSpan.FromHours(-6)).ToString("dd/MM/yyyy HH:mm")</td><td>@m.Quantity.ToString("+#;-#")</td><td>@m.Reason</td></tr>
+            }</tbody>
+        </table>
+    </div>
+}

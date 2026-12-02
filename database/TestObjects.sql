@@ -3,6 +3,7 @@
 -- Idempotente: crea cada cuenta solo si su correo no existe y cada
 -- registro solo si no existe. Se puede ejecutar varias veces.
 -- Ejecutar DESPUES de database/DatabaseSchema.sql.
+-- Incluye la cuenta tienda@vetdemo.test (StoreOperator) con su tienda demo.
 -- Contrasena de las cuentas: ver database/CUENTAS_PRUEBA.local.md
 -- (archivo local, ignorado por git). Hash BCrypt factor 11.
 -- =====================================================================
@@ -204,10 +205,44 @@ BEGIN
     VALUES (@c5, @rocky_rec, @dr_mora_u, '2026-10-18T16:30:00-06:00', DATEADD(hour, -600, @now), N'Control de cojera: evolución favorable, sin dolor a la palpación.', N'Retomar actividad física gradualmente.', N'Confirmed', N'Routine', 0);
 END
 
+-- ---------- Marketplace (Feature #16): operador, tienda y catálogo demo ----------
+IF NOT EXISTS (SELECT 1 FROM [Users] WHERE [Email] = N'tienda@vetdemo.test')
+    INSERT INTO [Users] ([Id],[Email],[PasswordHash],[FullName],[IsVerified],[IsSuspended],[CreatedAt],[UpdatedAt],[IsDeleted])
+    VALUES (NEWID(), N'tienda@vetdemo.test', @hash, N'Operación Tienda Patitas', 1, 0, @now, @now, 0);
+DECLARE @tienda_u uniqueidentifier = (SELECT [Id] FROM [Users] WHERE [Email] = N'tienda@vetdemo.test');
+IF NOT EXISTS (SELECT 1 FROM [UserRoleAssignments] WHERE [UserId] = @tienda_u AND [Role] = N'StoreOperator' AND [RevokedAt] IS NULL)
+    INSERT INTO [UserRoleAssignments] ([Id],[UserId],[Role],[OrganizationId],[GrantedAt],[RevokedAt],[IsDeleted])
+    VALUES (NEWID(), @tienda_u, N'StoreOperator', NULL, @now, NULL, 0);
+
+DECLARE @store uniqueidentifier = (SELECT TOP 1 [Id] FROM [Stores] WHERE [Name] = N'Tienda Patitas Manzanillo');
+IF @store IS NULL
+BEGIN
+    SET @store = NEWID();
+    -- Status 0 = Active (StoreStatus se guarda como entero)
+    INSERT INTO [Stores] ([Id],[Name],[Status],[OperatorUserId],[Address],[CreatedAt],[IsDeleted])
+    VALUES (@store, N'Tienda Patitas Manzanillo', 0, @tienda_u, N'Manzanillo, Limón, Costa Rica', @now, 0);
+END
+
+DECLARE @products TABLE ([Name] nvarchar(200), [Description] nvarchar(400), [Price] decimal(12,2), [Stock] int, [Published] bit);
+INSERT INTO @products VALUES
+    (N'Croquetas adulto 3 kg', N'Alimento balanceado para perro adulto.', 12500.00, 20, 1),
+    (N'Arena aglomerante 10 kg', N'Arena sin aroma para gato.', 8900.50, 15, 1),
+    (N'Collar antipulgas', N'Protección por 8 meses, talla única.', 15750.00, 8, 1),
+    (N'Cama ortopédica (próximamente)', N'Borrador: aún no visible en el catálogo.', 32000.00, 0, 0);
+INSERT INTO [Products] ([Id],[StoreId],[Name],[Description],[Price],[IsPublished],[CreatedAt],[UpdatedAt],[StockOnHand],[ReservedStock],[Version],[IsDeleted])
+SELECT NEWID(), @store, p.[Name], p.[Description], p.[Price], p.[Published], @now, @now, p.[Stock], 0, 0, 0
+FROM @products p WHERE NOT EXISTS (SELECT 1 FROM [Products] x WHERE x.[StoreId] = @store AND x.[Name] = p.[Name]);
+-- Cada stock inicial queda en el historial de inventario, como si se hubiera registrado desde la app.
+INSERT INTO [InventoryMovements] ([Id],[ProductId],[Quantity],[Reason],[UserId],[CreatedAt],[IsDeleted])
+SELECT NEWID(), x.[Id], x.[StockOnHand], N'Inventario inicial', @tienda_u, @now, 0
+FROM [Products] x WHERE x.[StoreId] = @store AND x.[StockOnHand] > 0
+  AND NOT EXISTS (SELECT 1 FROM [InventoryMovements] m WHERE m.[ProductId] = x.[Id]);
+
 COMMIT TRANSACTION;
 
 -- Resumen
 SELECT (SELECT COUNT(*) FROM [Users] WHERE [Email] LIKE N'%@vetdemo.test') AS CuentasPrueba,
        (SELECT COUNT(*) FROM [Pets]) AS Mascotas,
        (SELECT COUNT(*) FROM [Consultations]) AS Consultas,
-       (SELECT COUNT(*) FROM [Prescriptions]) AS Prescripciones;
+       (SELECT COUNT(*) FROM [Prescriptions]) AS Prescripciones,
+       (SELECT COUNT(*) FROM [Products]) AS Productos;

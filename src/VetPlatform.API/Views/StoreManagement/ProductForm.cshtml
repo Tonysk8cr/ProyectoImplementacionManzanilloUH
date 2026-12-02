@@ -1,0 +1,12 @@
+@model ProductFormViewModel
+@{ var editing = Model.ProductId.HasValue; ViewData["Title"] = editing ? "Editar producto" : "Nuevo producto"; }
+<h1>@ViewData["Title"]@(Model.StoreName is null ? "" : $" · {Model.StoreName}")</h1>
+<form class="form-card" method="post" asp-action="@(editing ? "EditProduct" : "CreateProduct")" asp-route-id="@Model.ProductId" asp-route-storeId="@(editing ? null : Model.StoreId)">
+    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+    <div class="form-group"><label asp-for="Name">Nombre</label><input asp-for="Name" maxlength="200" required /><span asp-validation-for="Name" class="field-error"></span></div>
+    <div class="form-group"><label asp-for="Description">Descripción (opcional)</label><textarea asp-for="Description" rows="4" maxlength="2000"></textarea><span asp-validation-for="Description" class="field-error"></span></div>
+    <div class="form-group"><label asp-for="Price">Precio (₡)</label><input asp-for="Price" inputmode="decimal" required />
+        <p class="field-hint">Ejemplo: 12500 o 12500.50.@(editing ? " Cambiar el precio no afecta pedidos ya hechos." : "")</p><span asp-validation-for="Price" class="field-error"></span></div>
+    <button class="btn btn-primary" type="submit">@(editing ? "Guardar cambios" : "Crear producto")</button>
+    <a class="btn" asp-action="Products" asp-route-storeId="@Model.StoreId">Volver</a>
+</form>

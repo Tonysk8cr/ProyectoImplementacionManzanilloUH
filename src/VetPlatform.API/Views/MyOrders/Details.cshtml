@@ -1,0 +1,13 @@
+@model VetPlatform.Application.Features.Marketplace.OrderDto
+@using VetPlatform.Application.Features.Marketplace
+@{ ViewData["Title"] = "Mi pedido"; }
+<div class="page-header"><div><h1>Pedido en @Model.StoreName</h1>
+    <p class="lead"><span class="badge status-@Model.Status.ToLowerInvariant()">@OrderStatusText.Label(Model.Status)</span> · @Model.CreatedAt.ToOffset(TimeSpan.FromHours(-6)).ToString("dd/MM/yyyy HH:mm") (Costa Rica)</p></div>
+    <a class="btn" asp-action="Index">Mis pedidos</a></div>
+<div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+<partial name="_OrderItems" model="Model" />
+@if (Model.Status == "Pending")
+{
+    <form asp-action="Cancel" asp-route-id="@Model.Id" method="post"><button class="btn btn-danger" type="submit">Cancelar pedido</button>
+        <p class="field-hint">Puedes cancelarlo mientras la tienda no lo haya aceptado.</p></form>
+}

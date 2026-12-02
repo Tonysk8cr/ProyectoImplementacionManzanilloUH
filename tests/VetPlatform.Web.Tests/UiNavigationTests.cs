@@ -30,7 +30,7 @@ public class UiNavigationTests : IClassFixture<VetPlatformWebFactory>
     [InlineData(UserRole.AttendingVet, "/ClinicAppointments", false, true)]
     [InlineData(UserRole.ClinicAdmin, "/ClinicAppointments", false, true)]
     [InlineData(UserRole.PlatformAdmin, "/ClinicAppointments", false, true)]
-    [InlineData(UserRole.StoreOperator, "/", false, false)]
+    [InlineData(UserRole.StoreOperator, "/StoreManagement", false, false)]
     public async Task Login_and_navigation_match_the_users_modules(UserRole role, string destination, bool owner, bool staff)
     {
         var email = await Seed(role);

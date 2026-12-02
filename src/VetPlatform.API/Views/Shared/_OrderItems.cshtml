@@ -1,0 +1,16 @@
+@model VetPlatform.Application.Features.Marketplace.OrderDto
+<div class="appointment-table-wrap">
+    <table class="table"><caption>Productos del pedido</caption>
+        <thead><tr><th>Producto</th><th>Precio unitario</th><th>Cantidad</th><th>Subtotal</th></tr></thead>
+        <tbody>@foreach (var i in Model.Items)
+        {
+            <tr><td>@i.ProductName</td><td>@Money.Crc(i.UnitPrice)</td><td>@i.Quantity</td><td>@Money.Crc(i.UnitPrice * i.Quantity)</td></tr>
+        }</tbody>
+        <tfoot><tr><th colspan="3">Total</th><th>@Money.Crc(Model.Total)</th></tr></tfoot>
+    </table>
+</div>
+@if (!string.IsNullOrWhiteSpace(Model.Notes))
+{
+    <h2>Notas</h2>
+    <p class="order-notes">@Model.Notes</p>
+}

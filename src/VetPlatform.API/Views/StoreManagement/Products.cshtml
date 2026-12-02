@@ -1,0 +1,32 @@
+@model StoreProductsViewModel
+@{ ViewData["Title"] = $"Productos de {Model.Store.Name}"; }
+<div class="page-header"><div><h1>@Model.Store.Name</h1><p class="lead">Productos, precios e inventario. Solo los productos publicados aparecen en el catálogo.</p></div>
+    <div class="action-row"><a class="btn btn-primary" asp-action="CreateProduct" asp-route-storeId="@Model.Store.Id">Nuevo producto</a>
+        <a class="btn" asp-controller="StoreOrders" asp-action="Index" asp-route-storeId="@Model.Store.Id">Pedidos</a></div></div>
+@if (Model.Store.Status != "Active")
+{
+    <div class="alert alert-danger" role="alert">La tienda está suspendida por el administrador: no aparece en el catálogo ni recibe pedidos.</div>
+}
+@if (Model.Products.Count == 0)
+{
+    <div class="empty-state" role="status"><p>Aún no tienes productos. Crea el primero.</p></div>
+}
+else
+{
+    <div class="appointment-table-wrap">
+        <table class="table"><caption>Productos de la tienda</caption>
+            <thead><tr><th>Producto</th><th>Precio</th><th>En bodega</th><th>Reservado</th><th>Disponible</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody>@foreach (var p in Model.Products)
+            {
+                <tr><td>@p.Name</td><td>@Money.Crc(p.Price)</td><td>@p.StockOnHand</td><td>@p.ReservedStock</td><td>@p.AvailableStock</td>
+                    <td><span class="badge @(p.IsPublished ? "status-completed" : "status-noshow")">@(p.IsPublished ? "Publicado" : "Borrador")</span></td>
+                    <td><div class="action-row">
+                        <a class="btn" asp-action="EditProduct" asp-route-id="@p.Id">Editar</a>
+                        <a class="btn" asp-action="Inventory" asp-route-id="@p.Id">Inventario</a>
+                        <form asp-action="Publish" method="post" class="inline-form"><input type="hidden" name="id" value="@p.Id" /><input type="hidden" name="publish" value="@(p.IsPublished ? "false" : "true")" />
+                            <button class="btn" type="submit">@(p.IsPublished ? "Despublicar" : "Publicar")</button></form>
+                    </div></td></tr>
+            }</tbody>
+        </table>
+    </div>
+}

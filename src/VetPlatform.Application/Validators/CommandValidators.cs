@@ -84,7 +84,8 @@ public class CreateOrderCommandValidator : AbstractValidator<CreateOrderCommand>
     {
         RuleFor(x => x.StoreId).NotEmpty();
         RuleFor(x => x.IdempotencyKey).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.Items).NotEmpty();
+        RuleFor(x => x.Items).NotEmpty().WithMessage("Indica la cantidad de al menos un producto.");
+        RuleFor(x => x.Notes).MaximumLength(VetPlatform.Application.Features.Marketplace.MarketplaceLimits.MaxReason);
         RuleForEach(x => x.Items).ChildRules(i =>
         {
             i.RuleFor(x => x.ProductId).NotEmpty();

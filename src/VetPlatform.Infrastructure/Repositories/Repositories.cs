@@ -45,6 +45,11 @@ public class UserRepository : BaseRepository<User>, IUserRepository
     public Task<bool> EmailExistsAsync(string email, CancellationToken ct = default) =>
         Set.IgnoreQueryFilters().AnyAsync(u => u.Email == email.Trim().ToLowerInvariant(), ct);
     public async Task AddRoleAsync(UserRoleAssignment a, CancellationToken ct = default) => await Db.UserRoleAssignments.AddAsync(a, ct);
+    public async Task<IReadOnlyList<User>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken ct = default)
+    {
+        var list = ids.Distinct().ToList();
+        return await Set.Where(u => list.Contains(u.Id)).ToListAsync(ct);
+    }
 }
 
 public class ClinicRepository : BaseRepository<Clinic>, IClinicRepository
@@ -61,7 +66,9 @@ public class StoreRepository : BaseRepository<Store>, IStoreRepository
 {
     public StoreRepository(AppDbContext db) : base(db) { }
     public async Task<IReadOnlyList<Store>> GetByOperatorAsync(Guid op, CancellationToken ct = default) =>
-        await Set.Where(s => s.OperatorUserId == op).ToListAsync(ct);
+        await Set.Where(s => s.OperatorUserId == op).OrderBy(s => s.Name).ToListAsync(ct);
+    public async Task<IReadOnlyList<Store>> GetAllAsync(bool activeOnly, CancellationToken ct = default) =>
+        await Set.Where(s => !activeOnly || s.Status == StoreStatus.Active).OrderBy(s => s.Name).ToListAsync(ct);
 }
 
 public class PetRepository : BaseRepository<Pet>, IPetRepository
@@ -136,7 +143,7 @@ public class InventoryMovementRepository : BaseRepository<InventoryMovement>, II
 {
     public InventoryMovementRepository(AppDbContext db) : base(db) { }
     public async Task<IReadOnlyList<InventoryMovement>> GetByProductAsync(Guid productId, CancellationToken ct = default) =>
-        await Set.Where(m => m.ProductId == productId).OrderBy(m => m.CreatedAt).ToListAsync(ct);
+        (await Set.Where(m => m.ProductId == productId).ToListAsync(ct)).OrderByDescending(m => m.CreatedAt).ToList(); // newest first; in memory for SQLite
 }
 
 public class OrderRepository : BaseRepository<Order>, IOrderRepository
@@ -145,6 +152,11 @@ public class OrderRepository : BaseRepository<Order>, IOrderRepository
     public Task<Order?> GetWithItemsAsync(Guid id, CancellationToken ct = default) => Set.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id, ct);
     public Task<Order?> GetByIdempotencyKeyAsync(Guid buyer, string key, CancellationToken ct = default) =>
         Set.Include(o => o.Items).FirstOrDefaultAsync(o => o.BuyerUserId == buyer && o.IdempotencyKey == key, ct);
+    // Ordered in memory: SQLite (tests) cannot ORDER BY a DateTimeOffset column.
+    public async Task<IReadOnlyList<Order>> GetByStoreAsync(Guid storeId, CancellationToken ct = default) =>
+        (await Set.Include(o => o.Items).Where(o => o.StoreId == storeId).ToListAsync(ct)).OrderByDescending(o => o.CreatedAt).ToList();
+    public async Task<IReadOnlyList<Order>> GetByBuyerAsync(Guid buyer, CancellationToken ct = default) =>
+        (await Set.Include(o => o.Items).Where(o => o.BuyerUserId == buyer).ToListAsync(ct)).OrderByDescending(o => o.CreatedAt).ToList();
 }
 
 public class AvailabilitySlotRepository : BaseRepository<AvailabilitySlot>, IAvailabilitySlotRepository

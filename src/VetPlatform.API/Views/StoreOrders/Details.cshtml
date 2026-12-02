@@ -1,0 +1,27 @@
+@model VetPlatform.Application.Features.Marketplace.OrderDto
+@using VetPlatform.Application.Features.Marketplace
+@{ ViewData["Title"] = "Pedido"; var s = Model.Status; }
+<div class="page-header"><div><h1>Pedido de @Model.BuyerName</h1>
+    <p class="lead"><span class="badge status-@s.ToLowerInvariant()">@OrderStatusText.Label(s)</span> · @Model.CreatedAt.ToOffset(TimeSpan.FromHours(-6)).ToString("dd/MM/yyyy HH:mm") (Costa Rica)</p></div>
+    <a class="btn" asp-action="Index" asp-route-storeId="@Model.StoreId">Volver a pedidos</a></div>
+<div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+<dl class="detail-list"><div><dt>Comprador</dt><dd>@Model.BuyerName</dd></div><div><dt>Correo de contacto</dt><dd>@Model.BuyerEmail</dd></div><div><dt>Tienda</dt><dd>@Model.StoreName</dd></div></dl>
+<partial name="_OrderItems" model="Model" />
+@if (s == "Pending")
+{
+    <section class="card" aria-labelledby="pending-actions"><h2 id="pending-actions">Responder al pedido</h2>
+        <form asp-action="Accept" asp-route-id="@Model.Id" method="post"><button class="btn btn-primary" type="submit">Aceptar pedido</button></form>
+        <form asp-action="Reject" asp-route-id="@Model.Id" method="post">
+            <div class="form-group"><label for="reason">Motivo del rechazo</label><input id="reason" name="reason" maxlength="500" required /></div>
+            <button class="btn btn-danger" type="submit">Rechazar pedido</button></form>
+    </section>
+}
+else if (s is "Accepted" or "InPreparation")
+{
+    <section class="card action-row" aria-label="Avanzar pedido">
+        <form asp-action="SetStatus" asp-route-id="@Model.Id" method="post" class="inline-form"><input type="hidden" name="status" value="@(s == "Accepted" ? "InPreparation" : "Delivered")" />
+            <button class="btn btn-primary" type="submit">@(s == "Accepted" ? "Marcar en preparación" : "Marcar entregado")</button></form>
+        <form asp-action="SetStatus" asp-route-id="@Model.Id" method="post" class="inline-form"><input type="hidden" name="status" value="Cancelled" />
+            <button class="btn btn-danger" type="submit">Cancelar pedido</button></form>
+    </section>
+}

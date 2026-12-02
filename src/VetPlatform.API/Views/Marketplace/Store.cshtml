@@ -1,0 +1,34 @@
+@model CatalogViewModel
+@{ ViewData["Title"] = Model.Store!.Name; }
+<div class="page-header"><div><h1>@Model.Store.Name</h1><p class="lead">@Model.Store.Address</p></div>
+    <a class="btn" asp-action="Index">Otras tiendas</a></div>
+<div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+@if (Model.Products.Count == 0)
+{
+    <div class="empty-state" role="status"><p>Esta tienda aún no tiene productos publicados.</p></div>
+}
+else
+{
+    <form asp-action="Order" asp-route-id="@Model.Store.Id" method="post">
+        <input type="hidden" asp-for="IdempotencyKey" />
+        <div class="appointment-table-wrap">
+            <table class="table"><caption>Elige la cantidad de cada producto</caption>
+                <thead><tr><th>Producto</th><th>Precio</th><th>Disponible</th><th>Cantidad</th></tr></thead>
+                <tbody>@for (var i = 0; i < Model.Products.Count; i++)
+                {
+                    var p = Model.Products[i];
+                    var qty = Model.Items.FirstOrDefault(x => x.ProductId == p.Id)?.Quantity ?? 0;
+                    var max = Math.Min(p.AvailableStock, 1000);
+                    <tr><td><strong>@p.Name</strong>@if (!string.IsNullOrWhiteSpace(p.Description)) { <br /><small>@p.Description</small> }</td>
+                        <td>@Money.Crc(p.Price)</td>
+                        <td>@(p.AvailableStock > 0 ? p.AvailableStock.ToString() : "Agotado")</td>
+                        <td><input type="hidden" name="Items[@i].ProductId" value="@p.Id" />
+                            <input name="Items[@i].Quantity" type="number" min="0" max="@max" step="1" value="@qty" disabled="@(max <= 0)" aria-label="Cantidad de @p.Name" /></td></tr>
+                }</tbody>
+            </table>
+        </div>
+        <div class="form-group"><label asp-for="Notes">Notas para la tienda (opcional)</label><textarea asp-for="Notes" rows="2" maxlength="500"></textarea></div>
+        <p class="field-hint">El precio se confirma al enviar el pedido; la tienda debe aceptarlo antes de prepararlo.</p>
+        <button class="btn btn-primary" type="submit">Enviar pedido</button>
+    </form>
+}

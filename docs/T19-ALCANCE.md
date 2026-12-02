@@ -10,7 +10,7 @@ Decisión de alcance comunicada por el equipo (responsable del alcance / profeso
 | #59 Reporte de atenciones por período | **Incluido** | Implementado en esta rama, con pruebas por criterio |
 | #60 Tablero de indicadores básicos | **Incluido** | Implementado en esta rama, con pruebas por criterio |
 | #13 FT Emergencias veterinarias 911 | **Incluida** | PBIs E1–E3 implementados con pantallas MVC y pruebas por criterio |
-| #16 FT Marketplace | **Excluida** | Se documenta la exclusión; el código existente queda fuera del alcance |
+| #16 FT Marketplace | **Incluida** (corregido) | PBIs M1–M6 en [`F16-MARKETPLACE.md`](F16-MARKETPLACE.md), con pantallas MVC y pruebas por criterio |
 
 ## PBI #59 — Reporte de atenciones (`/Reports/Attentions`)
 
@@ -65,13 +65,13 @@ Por CA06, ese controlador no cuenta como funcionalidad terminada. El flujo se en
 
 La aceptación de QA sigue pendiente.
 
-## Feature #16 Marketplace — exclusión (CA05)
+## Feature #16 Marketplace (CA03, CA04)
 
-Marketplace queda **fuera del alcance aprobado** de esta entrega. Se deja constancia de que existe código fuera de alcance: `ProductsController`, `OrdersController` (API `api/products`, `api/orders`), `MarketplaceService`, las entidades `Product`, `Order`, `OrderItem`, `InventoryMovement`, `Store`, el rol `StoreOperator` y `MarketplaceServiceTests`. No se elimina para no alterar el esquema ya desplegado en Somee. No se crean PBIs ni se considera funcionalidad entregada (CA06).
+**Corrección:** una primera versión de este documento excluía Marketplace. El profesor sí lo pidió, así que la exclusión se revierte. Los PBIs M1–M6, sus criterios, pruebas y la revisión de seguridad están en [`F16-MARKETPLACE.md`](F16-MARKETPLACE.md). Igual que con Emergencias, el API JSON existente no se cuenta como funcionalidad terminada (CA06): el flujo se entrega con pantallas MVC.
 
 ## Acciones en el tablero (TC01–TC03)
 
 1. #59 y #60: enlazar el PR de `Task105` y moverlos a revisión/QA con este documento como evidencia.
 2. #13: crear los PBIs E1–E3 con los criterios anteriores, como hijos de la feature, enlazar el PR y pasarlos a revisión/QA.
-3. #16: registrar la exclusión con un comentario que enlace a este documento y retirarla del backlog activo.
+3. #16: crear los PBIs M1–M6 como hijos de la feature (ver `F16-MARKETPLACE.md`), enlazar el PR de `FEATURE16` y pasarlos a revisión o QA.
 4. Revisar que ningún elemento de estas features esté en "Done" sin evidencia de criterios y pruebas.

@@ -1,0 +1,25 @@
+@model IReadOnlyList<VetPlatform.Application.Features.Marketplace.StoreDto>
+@{ ViewData["Title"] = "Tiendas del marketplace"; }
+<div class="page-header"><div><h1>Tiendas del marketplace</h1><p class="lead">Da de alta tiendas con su operador y suspende las que no deben vender.</p></div>
+    <a class="btn btn-primary" asp-action="Create">Nueva tienda</a></div>
+@if (Model.Count == 0)
+{
+    <div class="empty-state" role="status"><p>Todavía no hay tiendas registradas.</p></div>
+}
+else
+{
+    <div class="appointment-table-wrap">
+        <table class="table"><caption>Tiendas registradas</caption>
+            <thead><tr><th>Tienda</th><th>Dirección</th><th>Operador</th><th>Estado</th><th>Acción</th></tr></thead>
+            <tbody>@foreach (var s in Model)
+            {
+                var active = s.Status == "Active";
+                <tr><td>@s.Name</td><td>@s.Address</td><td>@s.OperatorName<br /><small>@s.OperatorEmail</small></td>
+                    <td><span class="badge @(active ? "status-completed" : "status-cancelled")">@(active ? "Activa" : "Suspendida")</span></td>
+                    <td><form asp-action="SetStatus" method="post" class="inline-form"><input type="hidden" name="id" value="@s.Id" />
+                        <input type="hidden" name="status" value="@(active ? "Suspended" : "Active")" />
+                        <button class="btn @(active ? "btn-danger" : "")" type="submit">@(active ? "Suspender" : "Reactivar")</button></form></td></tr>
+            }</tbody>
+        </table>
+    </div>
+}
