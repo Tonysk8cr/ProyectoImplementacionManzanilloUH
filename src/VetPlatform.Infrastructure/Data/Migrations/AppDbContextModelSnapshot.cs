@@ -813,6 +813,10 @@ namespace VetPlatform.Infrastructure.Data.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
@@ -827,10 +831,19 @@ namespace VetPlatform.Infrastructure.Data.Migrations
                     b.Property<Guid>("RepresentativeUserId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("SearchText")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)")
+                        .HasDefaultValue("");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SearchText");
 
                     b.ToTable("Clinics");
                 });
@@ -861,6 +874,40 @@ namespace VetPlatform.Infrastructure.Data.Migrations
                     b.HasIndex("ClinicId", "UserId");
 
                     b.ToTable("ClinicMembers");
+                });
+
+            modelBuilder.Entity("VetPlatform.Domain.Entities.Organizations.ClinicOpeningHours", b =>
+                {
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Day")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly>("Closes")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly>("Opens")
+                        .HasColumnType("time");
+
+                    b.HasKey("ClinicId", "Day");
+
+                    b.ToTable("ClinicOpeningHours");
+                });
+
+            modelBuilder.Entity("VetPlatform.Domain.Entities.Organizations.ClinicServiceOffering", b =>
+                {
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Service")
+                        .HasColumnType("int");
+
+                    b.HasKey("ClinicId", "Service");
+
+                    b.HasIndex("Service", "ClinicId");
+
+                    b.ToTable("ClinicServiceOfferings", (string)null);
                 });
 
             modelBuilder.Entity("VetPlatform.Domain.Entities.Organizations.Store", b =>
@@ -1070,6 +1117,24 @@ namespace VetPlatform.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("VetPlatform.Domain.Entities.Organizations.ClinicOpeningHours", b =>
+                {
+                    b.HasOne("VetPlatform.Domain.Entities.Organizations.Clinic", null)
+                        .WithMany("OpeningHours")
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("VetPlatform.Domain.Entities.Organizations.ClinicServiceOffering", b =>
+                {
+                    b.HasOne("VetPlatform.Domain.Entities.Organizations.Clinic", null)
+                        .WithMany("Services")
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("VetPlatform.Domain.Entities.Clinical.ClinicalRecord", b =>
                 {
                     b.Navigation("Consultations");
@@ -1100,6 +1165,10 @@ namespace VetPlatform.Infrastructure.Data.Migrations
             modelBuilder.Entity("VetPlatform.Domain.Entities.Organizations.Clinic", b =>
                 {
                     b.Navigation("Members");
+
+                    b.Navigation("OpeningHours");
+
+                    b.Navigation("Services");
                 });
 #pragma warning restore 612, 618
         }

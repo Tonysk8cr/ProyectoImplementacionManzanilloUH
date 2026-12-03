@@ -20,6 +20,8 @@ public class AppDbContext : DbContext
     public DbSet<UserRoleAssignment> UserRoleAssignments => Set<UserRoleAssignment>();
     public DbSet<Clinic> Clinics => Set<Clinic>();
     public DbSet<ClinicMember> ClinicMembers => Set<ClinicMember>();
+    public DbSet<ClinicOpeningHours> ClinicOpeningHours => Set<ClinicOpeningHours>();
+    public DbSet<ClinicServiceOffering> ClinicServiceOfferings => Set<ClinicServiceOffering>();
     public DbSet<Store> Stores => Set<Store>();
     public DbSet<Pet> Pets => Set<Pet>();
     public DbSet<Vaccination> Vaccinations => Set<Vaccination>();

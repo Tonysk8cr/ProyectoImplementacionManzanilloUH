@@ -1,0 +1,31 @@
+@model ClinicProfileFormViewModel
+@{ ViewData["Title"] = "Editar perfil · " + Model.ClinicName; }
+<div class="page-header"><div><h1>Editar perfil</h1><p class="lead">@Model.ClinicName</p></div><a class="btn" asp-action="Details" asp-route-id="@ViewContext.RouteData.Values["id"]">Volver al perfil</a></div>
+<form method="post" class="clinic-profile-form" novalidate>
+    <div asp-validation-summary="All" class="validation-summary" role="alert" tabindex="-1"></div>
+    <fieldset class="card"><legend class="card-title">Contacto</legend>
+        <div class="form-group"><label asp-for="Address">Ubicación</label><input asp-for="Address" maxlength="200" autocomplete="street-address" /><span asp-validation-for="Address"></span></div>
+        <div class="form-group"><label asp-for="Phone">Teléfono</label><input asp-for="Phone" type="tel" maxlength="30" autocomplete="tel" /><span asp-validation-for="Phone"></span></div>
+        <div class="form-group"><label asp-for="Email">Correo (opcional)</label><input asp-for="Email" type="email" maxlength="256" autocomplete="email" /><span asp-validation-for="Email"></span></div>
+    </fieldset>
+    <fieldset class="card"><legend class="card-title">Horario de atención</legend>
+        <p class="field-hint">Marca los días que abre la clínica e indica su horario. Los días sin marcar se muestran como cerrados.</p>
+        @for (var i = 0; i < Model.Days.Count; i++)
+        {
+            var day = Model.Days[i];
+            <div class="hours-row">
+                <input type="hidden" name="Days[@i].Day" value="@day.Day" />
+                <div class="clinic-check"><input type="checkbox" id="day-open-@i" name="Days[@i].Open" value="true" checked="@day.Open" /><label for="day-open-@i">@day.Day.Name()</label></div>
+                <div class="form-group"><label for="day-opens-@i">Abre</label><input type="time" id="day-opens-@i" name="Days[@i].Opens" value="@day.Opens?.ToString("HH:mm")" /></div>
+                <div class="form-group"><label for="day-closes-@i">Cierra</label><input type="time" id="day-closes-@i" name="Days[@i].Closes" value="@day.Closes?.ToString("HH:mm")" /></div>
+            </div>
+        }
+    </fieldset>
+    <fieldset class="card"><legend class="card-title">Servicios</legend>
+        <div class="service-grid">@foreach (var s in ClinicDisplay.Services)
+        {
+            <div class="clinic-check"><input type="checkbox" id="svc-@s" name="Services" value="@s" checked="@Model.Services.Contains(s)" /><label for="svc-@s">@s.Name()</label></div>
+        }</div>
+    </fieldset>
+    <button type="submit" class="btn btn-primary">Guardar perfil</button>
+</form>

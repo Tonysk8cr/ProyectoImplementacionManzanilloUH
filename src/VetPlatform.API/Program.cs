@@ -28,6 +28,10 @@ else
     app.UseHsts();
 }
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+// Respuestas de error sin cuerpo (404 de ruta inexistente, 405, etc.) → página propia con el código.
+// /api queda fuera: sus clientes esperan el código tal cual (o ProblemDetails).
+app.UseWhen(ctx => !ctx.Request.Path.StartsWithSegments("/api"),
+    branch => branch.UseStatusCodePagesWithReExecute("/Home/Error", "?code={0}"));
 
 // Crea/actualiza el esquema de la base de datos al arrancar (configurable por appsettings).
 if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))

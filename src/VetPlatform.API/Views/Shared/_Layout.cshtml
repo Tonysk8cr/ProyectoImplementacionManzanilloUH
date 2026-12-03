@@ -11,13 +11,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Plataforma Veterinaria</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
     <a class="skip-link" href="#main-content">Saltar al contenido</a>
     <header class="site-header">
         <nav class="navbar container" aria-label="Navegación principal">
             <a class="brand" asp-controller="Home" asp-action="Index">🐾 VetPlatform</a>
+            <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-menu" data-nav-toggle>
+                <span class="nav-toggle-icon" aria-hidden="true"></span><span>Menú</span>
+            </button>
 
+            <div class="nav-menu" id="nav-menu">
             <div class="nav-links">
                 <a asp-controller="Home" asp-action="Index" aria-current="@(IsCurrent("Home") ? "page" : null)">Inicio</a>
                 @if (User.Identity?.IsAuthenticated == true)
@@ -55,6 +60,11 @@
                     {
                         <a asp-controller="StoreManagement" asp-action="Index" aria-current="@(IsCurrent("StoreManagement") || IsCurrent("StoreOrders") ? "page" : null)">Mi tienda</a>
                     }
+                }
+            </div>
+            <div class="nav-account">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
                     <span class="nav-user" title="@User.Identity.Name">@User.Identity.Name</span>
                     <form asp-controller="Account" asp-action="Logout" method="post" class="inline-form">
                         <button type="submit" class="btn btn-link">Cerrar sesión</button>
@@ -65,6 +75,7 @@
                     <a asp-controller="Account" asp-action="Login" aria-current="@(IsCurrent("Account", "Login") ? "page" : null)">Iniciar sesión</a>
                     <a asp-controller="Account" asp-action="Register" class="btn btn-primary">Registrarse</a>
                 }
+            </div>
             </div>
         </nav>
     </header>

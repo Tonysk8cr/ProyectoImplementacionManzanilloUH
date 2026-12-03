@@ -16,8 +16,8 @@ Implementación en `SebasV`, basada en los dos documentos de revisión facilitad
 
 | Ítem | Pantallas o flujo implementado |
 | --- | --- |
-| #21 — búsqueda de servicios | `/Clinics`, búsqueda por nombre/dirección sobre clínicas visibles para el usuario. |
-| #25 — perfil de veterinaria | `/Clinics/{id}`, contacto, estado, turnos y accesos permitidos. |
+| #21 — búsqueda de servicios | `/Clinics`: texto (nombre o ubicación, sin tildes), servicio y "con horarios disponibles", paginada. Ver `docs/F106-CLINICAS.md`. |
+| #25 — perfil de veterinaria | `/Clinics/{id}`: contacto, horario, servicios, profesionales y agendar; `/Clinics/{id}/profile` para editarlo. Ver `docs/F106-CLINICAS.md`. |
 | #22 / #30 — citas y agenda | Agenda por clínica existente, administración de integrantes y publicación real de disponibilidad. |
 | #27 — cancelar/reprogramar | `/MyAppointments`, cancelación y cambio de turno con protección de concurrencia. |
 | #31 / #48 — registrar atención/actualizar expediente | `/ClinicalCare/Create`, registro web dentro del expediente y adendas sin sobrescribir la atención original. |
