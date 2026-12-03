@@ -130,6 +130,36 @@ public class PetsController : MvcControllerBase
         return View(result.Value);
     }
 
+    /// <summary>F41 / PBI #109: el veterinario registra el expediente único de una mascota y lo asocia a su dueño.</summary>
+    [HttpGet]
+    [Authorize(Roles = nameof(UserRole.AttendingVet))]
+    public IActionResult NewRecord() => View(new ClinicalRecordFormViewModel());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = nameof(UserRole.AttendingVet))]
+    public async Task<IActionResult> NewRecord(ClinicalRecordFormViewModel model, CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+        {
+            Response.StatusCode = StatusCodes.Status400BadRequest;
+            return View(model);
+        }
+
+        var result = await _clinical.RegisterClinicalRecordAsync(new RegisterClinicalRecordCommand(
+            model.OwnerLookup, model.Name, model.Species, model.Breed, model.BirthDate, model.OwnerConsent), ct);
+        if (!result.Success || result.Value is null)
+        {
+            AddErrors(result);
+            Response.StatusCode = StatusFor(result.ErrorType);
+            return View(model);
+        }
+
+        _logger.LogInformation("Expediente de la mascota {PetId} registrado por el veterinario {UserId}", result.Value.Id, CurrentUserId);
+        TempData["SuccessMessage"] = $"Expediente de \"{result.Value.Name}\" registrado y asociado a su dueño.";
+        return RedirectToAction(nameof(Details), new { id = result.Value.Id });
+    }
+
     /// <summary>Detalle de una consulta, siempre en el contexto del paciente al que pertenece.</summary>
     [HttpGet("Pets/{id:guid}/Consultations/{consultationId:guid}")]
     public async Task<IActionResult> Consultation(Guid id, Guid consultationId, CancellationToken ct)

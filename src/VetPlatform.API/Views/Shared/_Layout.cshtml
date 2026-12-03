@@ -26,6 +26,7 @@
                     @if (User.IsInRole("AttendingVet"))
                     {
                         <a asp-controller="Pets" asp-action="Patients" aria-current="@(IsCurrent("Pets", "Patients") ? "page" : null)">Mis pacientes</a>
+                        <a asp-controller="Pets" asp-action="NewRecord" aria-current="@(IsCurrent("Pets", "NewRecord") ? "page" : null)">Nuevo expediente</a>
                     }
                     @if (isOwner)
                     {

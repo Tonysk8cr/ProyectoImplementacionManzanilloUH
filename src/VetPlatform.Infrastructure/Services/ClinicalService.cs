@@ -25,18 +25,26 @@ public class ClinicalService : IClinicalService
     private readonly IValidator<CreatePetCommand> _petValidator;
     private readonly IValidator<RegisterConsultationCommand> _consultationValidator;
     private readonly IValidator<RegisterPrescriptionCommand> _prescriptionValidator;
+    private readonly IUserRepository _users;
+    private readonly IOwnerProfileRepository _ownerProfiles;
+    private readonly IClinicRepository _clinics;
+    private readonly IAttendingVetRelationshipRepository _relationships;
 
     public ClinicalService(IPetRepository pets, IClinicalRecordRepository records, IConsultationRepository consultations,
         IPrescriptionRepository prescriptions, IEmergencyAttendanceRepository emergencyAttendances, ClinicalAccessGuard guard,
         IAuditService audit, INotificationService notifications, ICurrentUserService user, IUnitOfWork uow, TimeProvider time,
         IValidator<CreatePetCommand> petValidator, IValidator<RegisterConsultationCommand> consultationValidator,
-        IValidator<RegisterPrescriptionCommand> prescriptionValidator)
+        IValidator<RegisterPrescriptionCommand> prescriptionValidator, IUserRepository users, IOwnerProfileRepository ownerProfiles,
+        IClinicRepository clinics, IAttendingVetRelationshipRepository relationships)
     {
         _pets = pets; _records = records; _consultations = consultations; _prescriptions = prescriptions;
         _emergencyAttendances = emergencyAttendances; _guard = guard; _audit = audit; _notifications = notifications;
         _user = user; _uow = uow; _time = time; _petValidator = petValidator; _consultationValidator = consultationValidator;
-        _prescriptionValidator = prescriptionValidator;
+        _prescriptionValidator = prescriptionValidator; _users = users; _ownerProfiles = ownerProfiles; _clinics = clinics;
+        _relationships = relationships;
     }
+
+    private const string DuplicateMessage = "Ya existe un expediente para esta mascota (mismo dueño, nombre y especie).";
 
     private Guid Actor => _user.UserId ?? Guid.Empty;
 
@@ -68,17 +76,74 @@ public class ClinicalService : IClinicalService
             return Result<PetDto>.Forbidden("Solo el tutor puede registrar sus mascotas.");
         var v = await _petValidator.ValidateAsync(cmd, ct);
         if (!v.IsValid) return Result<PetDto>.Invalid(v.Errors.Select(e => e.ErrorMessage).ToArray());
+        if (await _pets.ExistsForOwnerAsync(actor, cmd.Name, cmd.Species, ct)) return Result<PetDto>.Conflict(DuplicateMessage);
 
-        var now = _time.GetUtcNow();
-        var pet = new Pet { OwnerId = actor, Name = cmd.Name.Trim(), Species = cmd.Species.Trim(),
+        var pet = await AddPetWithRecordAsync(actor, cmd, _time.GetUtcNow(), ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.LogAsync(actor, AuditAction.Create, "Pet", pet.Id.ToString(), null, AuditLog.Results.Allowed, null, ct);
+        return Result<PetDto>.Ok(pet.ToDto());
+    }
+
+    public async Task<Result<PetDto>> RegisterClinicalRecordAsync(RegisterClinicalRecordCommand cmd, CancellationToken ct = default)
+    {
+        // CA05: solo un médico veterinario verificado, activo e integrante vigente de una clínica activa.
+        if (_user.UserId is not { } actor || !_user.IsInRole(UserRole.AttendingVet))
+            return await DenyAsync<PetDto>("ClinicalRecord", Guid.Empty, ct: ct);
+        var vet = await _users.GetWithRolesAsync(actor, ct);
+        var clinicId = vet is { IsVerified: true, IsSuspended: false } && vet.HasRole(UserRole.AttendingVet)
+            ? await _clinics.GetActiveClinicIdForMemberAsync(actor, ct) : null;
+        if (vet is null || clinicId is null) return await DenyAsync<PetDto>("ClinicalRecord", Guid.Empty, ct: ct);
+
+        // CA03: nombre, especie y dueño obligatorios (mismas reglas de mascota que el alta del tutor).
+        var errors = new List<string>();
+        var lookup = cmd.OwnerLookup?.Trim() ?? "";
+        if (lookup.Length == 0) errors.Add("El dueño es obligatorio: indique su cédula o correo.");
+        else if (lookup.Length > 256) errors.Add("La cédula o correo no puede exceder 256 caracteres.");
+        if (!cmd.OwnerConsent) errors.Add("Debe confirmar que el dueño autoriza su acceso al expediente.");
+        var petCmd = new CreatePetCommand(Guid.Empty, cmd.Name ?? "", cmd.Species ?? "", cmd.Breed, cmd.BirthDate);
+        errors.AddRange((await _petValidator.ValidateAsync(petCmd, ct)).Errors.Select(e => e.ErrorMessage));
+        if (errors.Count > 0) return Result<PetDto>.Invalid(errors.ToArray());
+
+        // CA02: el expediente siempre queda asociado a un dueño registrado y activo.
+        var ownerId = lookup.Contains('@')
+            ? (await _users.GetByEmailAsync(lookup, ct))?.Id
+            : (await _ownerProfiles.GetByIdentificationAsync(lookup, ct))?.UserId;
+        var owner = ownerId is { } id ? await _users.GetWithRolesAsync(id, ct) : null;
+        if (owner is null || owner.IsSuspended || !owner.HasRole(UserRole.PetOwner))
+        {
+            // Audited so repeated probing of cédulas/correos is visible; the looked-up value itself is not stored (PII).
+            await _audit.LogAsync(actor, AuditAction.AccessDenied, "OwnerLookup", Guid.Empty.ToString(), clinicId, AuditLog.Results.Denied, "owner-not-found", ct);
+            return Result<PetDto>.Invalid("No existe un dueño registrado y activo con esa cédula o correo.");
+        }
+
+        // CA04 / T45: un único expediente por mascota.
+        // shortcut: dos envíos idénticos simultáneos podrían pasar este chequeo; si ocurre, agregar índice único filtrado (OwnerId, Name, Species).
+        if (await _pets.ExistsForOwnerAsync(owner.Id, petCmd.Name, petCmd.Species, ct))
+            return Result<PetDto>.Conflict(DuplicateMessage);
+
+        var pet = await _uow.ExecuteInTransactionAsync(async () =>
+        {
+            var now = _time.GetUtcNow();
+            var p = await AddPetWithRecordAsync(owner.Id, petCmd, now, ct);
+            await _relationships.AddAsync(new AttendingVetRelationship { PetId = p.Id, VetUserId = actor, ClinicId = clinicId, EstablishedAt = now, IsActive = true }, ct);
+            await _notifications.EnqueueAsync(owner.Id, "Expediente registrado",
+                $"{vet.FullName} registró el expediente de {p.Name} y quedó como su veterinario regente. Puede revocar ese acceso desde Mis mascotas.", p.Id, "Pet", ct);
+            await _uow.SaveChangesAsync(ct);
+            return p;
+        }, ct);
+        await _audit.LogAsync(actor, AuditAction.Create, "ClinicalRecord", pet.Id.ToString(), clinicId, AuditLog.Results.Allowed, $"owner={owner.Id}", ct);
+        return Result<PetDto>.Ok(pet.ToDto());
+    }
+
+    private async Task<Pet> AddPetWithRecordAsync(Guid ownerId, CreatePetCommand cmd, DateTimeOffset now, CancellationToken ct)
+    {
+        var pet = new Pet { OwnerId = ownerId, Name = cmd.Name.Trim(), Species = cmd.Species.Trim(),
             Breed = string.IsNullOrWhiteSpace(cmd.Breed) ? null : cmd.Breed.Trim(),
             BirthDate = cmd.BirthDate,
             QrCode = Pet.GenerateOpaqueQrCode(), CreatedAt = now };
         await _pets.AddAsync(pet, ct);
         await _records.AddAsync(new ClinicalRecord { PetId = pet.Id, CreatedAt = now }, ct);
-        await _uow.SaveChangesAsync(ct);
-        await _audit.LogAsync(actor, AuditAction.Create, "Pet", pet.Id.ToString(), null, AuditLog.Results.Allowed, null, ct);
-        return Result<PetDto>.Ok(pet.ToDto());
+        return pet;
     }
 
     public async Task<Result<PetDto>> GetPetAsync(Guid petId, CancellationToken ct = default)

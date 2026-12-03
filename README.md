@@ -338,6 +338,7 @@ Todas las paginas exigen sesion salvo las marcadas como publicas. Las rutas sigu
 | GET | `/Clinics/{id}` | Cualquier usuario autenticado | Pagina de la clinica y horarios |
 | POST | `/Clinics/{clinicId}/availability` | Administracion de la clinica | Publicar horario disponible |
 | GET | `/Pets/Patients` | AttendingVet | Mis pacientes |
+| GET/POST | `/Pets/NewRecord` | AttendingVet (miembro de clinica activa) | Nuevo expediente: registra la mascota y su expediente unico asociado al dueno (F41) |
 | GET/POST | `/ClinicalCare/Create?petId={id}` | AttendingVet | Registrar consulta |
 | GET/POST | `/ClinicalCare/Prescription?petId={id}&consultationId={id}` | AttendingVet | Registrar receta |
 | GET/POST | `/ClinicalCare/Addendum?petId={id}&consultationId={id}` | AttendingVet | Registrar adenda |

@@ -15,4 +15,6 @@ public interface IClinicRepository : IBaseRepository<Clinic>
     Task<Clinic?> GetWithMembersAsync(Guid id, CancellationToken ct = default);
     Task<ClinicMember?> GetActiveMemberAsync(Guid clinicId, Guid userId, CancellationToken ct = default);
     Task AddMemberAsync(ClinicMember member, CancellationToken ct = default);
+    /// <summary>Clínica activa más antigua en la que el usuario es integrante vigente; null si no tiene.</summary>
+    Task<Guid?> GetActiveClinicIdForMemberAsync(Guid userId, CancellationToken ct = default);
 }
