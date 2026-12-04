@@ -1,7 +1,7 @@
 # Plataforma Centralizada de Servicios Veterinarios (VetPlatform)
 
 **Universidad Hispanoamericana - Escuela de Ingenieria Informatica - INFO-117: Desarrollo de Aplicaciones**
-Profesor: Ing. Edgar Alberto Ugalde Saborio. Estado: en desarrollo academico.
+Profesor: Ing. Edgar Alberto Ugalde Saborio. Estado: Finalizado.
 
 Expediente clinico digital unificado para mascotas: centraliza registros medicos, citas, vacunas, recetas y recordatorios, facilita la continuidad del historial entre clinicas y permite un acceso rapido y controlado en emergencias.
 
