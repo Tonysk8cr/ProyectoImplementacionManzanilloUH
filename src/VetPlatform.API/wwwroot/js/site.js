@@ -27,3 +27,18 @@ if (validationSummary) {
 } else {
     document.querySelector(".input-validation-error")?.focus();
 }
+
+// Menú móvil: abre/cierra con el botón, se cierra con Escape (devolviendo el foco) o al pasar a escritorio.
+const navToggle = document.querySelector("[data-nav-toggle]");
+const navMenu = navToggle && document.getElementById(navToggle.getAttribute("aria-controls"));
+if (navToggle && navMenu) {
+    const setOpen = (open) => {
+        navToggle.setAttribute("aria-expanded", String(open));
+        navMenu.classList.toggle("is-open", open);
+    };
+    navToggle.addEventListener("click", () => setOpen(navToggle.getAttribute("aria-expanded") !== "true"));
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && navMenu.classList.contains("is-open")) { setOpen(false); navToggle.focus(); }
+    });
+    window.matchMedia("(min-width: 992px)").addEventListener("change", (event) => { if (event.matches) setOpen(false); });
+}

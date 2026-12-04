@@ -56,21 +56,25 @@ a { color: var(--primary-dark); text-underline-offset: 3px; }
 .feature-card p { color: var(--muted); line-height: 1.7; flex: 1; }
 .feature-number { color: var(--primary); font-weight: 700; font-size: .8rem; margin-bottom: 1.2rem; }
 
-/* ---------- Cabecera ---------- */
+/* ---------- Cabecera (mobile-first) ----------
+   Celular: marca + botón "Menú"; el menú se despliega en columna con objetivos de 44 px.
+   Sin JS (no hay clase .js) el menú queda visible. Desde 992 px: marca y cuenta arriba, enlaces en una segunda fila. */
 
 .site-header {
     background: var(--card-bg);
     border-bottom: 1px solid var(--border);
+    position: sticky; /* solo en celular: en escritorio la cabecera puede ocupar dos filas */
+    top: 0;
+    z-index: 10;
 }
 
 .navbar {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-    padding-top: 0.9rem;
-    padding-bottom: 0.9rem;
+    gap: .5rem 1rem;
+    padding-top: .75rem;
+    padding-bottom: .75rem;
 }
 
 .brand {
@@ -79,43 +83,104 @@ a { color: var(--primary-dark); text-underline-offset: 3px; }
     color: var(--primary);
     text-decoration: none;
     white-space: nowrap;
+    padding: .4rem 0;
 }
 
-.nav-links {
+.nav-toggle { display: none; }
+.js .nav-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    min-height: 44px;
+    padding: .5rem .9rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.nav-toggle-icon, .nav-toggle-icon::before, .nav-toggle-icon::after {
+    display: block;
+    width: 18px;
+    height: 2px;
+    background: currentColor;
+    border-radius: 2px;
+    transition: transform .2s ease, opacity .2s ease;
+}
+.nav-toggle-icon { position: relative; }
+.nav-toggle-icon::before, .nav-toggle-icon::after { content: ""; position: absolute; left: 0; }
+.nav-toggle-icon::before { top: -6px; }
+.nav-toggle-icon::after { top: 6px; }
+.nav-toggle[aria-expanded="true"] .nav-toggle-icon { background: transparent; }
+.nav-toggle[aria-expanded="true"] .nav-toggle-icon::before { transform: translateY(6px) rotate(45deg); }
+.nav-toggle[aria-expanded="true"] .nav-toggle-icon::after { transform: translateY(-6px) rotate(-45deg); }
+
+.nav-menu {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding-top: .5rem;
+    border-top: 1px solid var(--border);
+    max-height: calc(100vh - 4.5rem);
+    overflow-y: auto;
+}
+.js .nav-menu:not(.is-open) { display: none; }
+
+.nav-links { display: flex; flex-direction: column; gap: .15rem; }
+
+.nav-links a, .nav-account a:not(.btn) {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: .6rem .75rem;
+    border-radius: 8px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: .95rem;
+}
+.nav-links a:hover, .nav-account a:not(.btn):hover { color: var(--primary); background: #f1f6fb; }
+.nav-links a[aria-current="page"], .nav-account a[aria-current="page"] { color: var(--primary-dark); background: #eaf3fb; font-weight: 600; }
+
+.nav-account {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: .4rem;
+    gap: .5rem;
+    padding: .5rem 0 .25rem;
+    border-top: 1px solid var(--border);
 }
-
-.nav-links a {
-    color: var(--text);
-    text-decoration: none;
-    font-size: 0.95rem;
-    padding: .65rem .7rem;
-    border-radius: 8px;
-}
-
-.nav-links a:hover {
-    color: var(--primary);
-}
-
-.nav-links a[aria-current="page"] { color: var(--primary-dark); background: #eaf3fb; font-weight: 600; }
-.nav-links a.btn-primary { color: #fff; }
+.nav-account .btn { min-height: 44px; display: inline-flex; align-items: center; }
+.nav-account a.btn-primary { color: #fff; }
+.nav-account .btn-link { padding: .6rem .75rem; }
 
 .nav-user {
+    flex: 1 1 100%;
+    padding: 0 .75rem;
     color: var(--muted);
-    font-size: 0.9rem;
-    max-width: 180px;
+    font-size: .9rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    margin: 0 .5rem;
 }
 
 .inline-form {
     display: inline;
     margin: 0;
+}
+
+@media (min-width: 992px) {
+    .site-header { position: static; }
+    .navbar { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "brand account" "links links"; padding-bottom: .4rem; }
+    .brand { grid-area: brand; }
+    .js .nav-toggle { display: none; }
+    .nav-menu, .js .nav-menu:not(.is-open) { display: contents; }
+    .nav-account { grid-area: account; justify-self: end; flex-wrap: nowrap; padding: 0; border: 0; }
+    .nav-user { flex: 0 1 auto; max-width: 260px; }
+    .nav-links { grid-area: links; flex-direction: row; flex-wrap: wrap; gap: .2rem; padding-top: .4rem; border-top: 1px solid var(--border); }
+    .nav-links a { min-height: 40px; padding: .5rem .75rem; }
 }
 
 /* ---------- Contenido ---------- */
@@ -544,13 +609,6 @@ h2 {
 }
 
 @media (max-width: 600px) {
-    .navbar {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-    .nav-links { width: 100%; gap: .2rem; }
-    .nav-links a { padding: .65rem .6rem; }
-    .nav-user { width: 100%; max-width: none; margin: .4rem 0; }
     .hero { grid-template-columns: 1fr; gap: 1.25rem; border-radius: 14px; }
     .hero-panel { padding: 1.25rem; }
     .action-row .btn { flex: 1 1 160px; }
@@ -561,3 +619,50 @@ h2 {
 }
 .stat-label { margin: 0; font-size: .95rem; font-weight: 600; color: var(--muted); }
 .stat-value { margin: .4rem 0 0; font-size: 2.5rem; font-weight: 700; line-height: 1.1; color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* F106 Clínicas: mobile-first (base = una columna; se amplía con min-width). */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.plain-list { margin: 0; padding-left: 1.1rem; }
+.clinic-filters { display: grid; gap: .25rem; }
+.clinic-check { display: flex; align-items: center; gap: .6rem; min-height: 44px; }
+.clinic-check input { width: 1.25rem; height: 1.25rem; flex: none; accent-color: var(--primary); }
+.clinic-check label { margin: 0; font-weight: 600; }
+.results-count { color: var(--muted); margin: 1rem 0 .5rem; }
+.clinic-results { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 1rem; }
+.clinic-card { display: flex; flex-direction: column; height: 100%; }
+.clinic-card .action-row { margin-top: auto; }
+.tag-list { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .9rem; padding: 0; }
+.tag { display: inline-block; padding: .2rem .65rem; border-radius: 999px; background: var(--border); font-size: .85rem; font-weight: 600; }
+.tag-ok { background: #dcfce7; color: #14532d; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem; margin: 1.5rem 0; }
+.clinic-filters .btn, .clinic-card .btn, .pager .btn, .profile-actions .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.profile-actions { margin-bottom: 1rem; }
+.clinic-profile { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1rem; }
+.hours-table th { text-align: left; font-weight: 600; }
+.hours-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .75rem; padding: .5rem 0; border-bottom: 1px solid var(--border); }
+.hours-row .clinic-check { grid-column: 1 / -1; }
+.hours-row .form-group { margin-bottom: .25rem; }
+.service-grid { display: grid; grid-template-columns: 1fr; gap: .25rem; }
+.clinic-profile-form fieldset { margin: 0 0 1rem; }
+.clinic-profile-form legend { padding: 0 .3rem; }
+
+@media (min-width: 768px) {
+    .clinic-filters { grid-template-columns: 2fr 1.5fr auto; align-items: end; gap: 0 1rem; }
+    .clinic-filters .action-row { grid-column: 1 / -1; }
+    .clinic-results { grid-template-columns: repeat(2, 1fr); }
+    .hours-row { grid-template-columns: 1.2fr 1fr 1fr; align-items: end; }
+    .hours-row .clinic-check { grid-column: auto; }
+    .service-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (min-width: 900px) { .clinic-profile { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1100px) { .clinic-results { grid-template-columns: repeat(3, 1fr); } }
+.empty-state .action-row { justify-content: center; }
+
+/* Página de error (mobile-first). */
+.error-page { max-width: 560px; margin: 2rem auto; text-align: center; padding: 2rem 1.25rem; }
+.error-page .action-row { justify-content: center; }
+.error-brand { margin: 0; font-weight: 700; color: var(--primary); }
+.error-code { margin: .5rem 0 0; font-size: clamp(3.5rem, 18vw, 6rem); font-weight: 800; line-height: 1; color: var(--primary-dark); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.error-page h1 { margin: .75rem 0 .5rem; font-size: 1.5rem; }
+.error-ref { margin: 1.5rem 0 0; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+@media (min-width: 768px) { .error-page { padding: 3rem 2.5rem; } }

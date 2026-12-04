@@ -334,8 +334,9 @@ Todas las paginas exigen sesion salvo las marcadas como publicas. Las rutas sigu
 ### Personal de clinica
 | Metodo | Ruta | Rol | Descripcion |
 |---|---|---|---|
-| GET | `/Clinics` | Cualquier usuario autenticado | Directorio de clinicas (busqueda `?q=`) |
-| GET | `/Clinics/{id}` | Cualquier usuario autenticado | Pagina de la clinica y horarios |
+| GET | `/Clinics` | Cualquier usuario autenticado | Busqueda de clinicas: `?q=` nombre o ubicacion, `&service=`, `&disponible=true`, `&page=` (F106) |
+| GET | `/Clinics/{id}` | Cualquier usuario autenticado | Perfil: contacto, horario, servicios, profesionales y agendar (F106) |
+| GET/POST | `/Clinics/{id}/profile` | Administracion de la clinica | Editar contacto, horario de atencion y servicios (F106) |
 | POST | `/Clinics/{clinicId}/availability` | Administracion de la clinica | Publicar horario disponible |
 | GET | `/Pets/Patients` | AttendingVet | Mis pacientes |
 | GET/POST | `/Pets/NewRecord` | AttendingVet (miembro de clinica activa) | Nuevo expediente: registra la mascota y su expediente unico asociado al dueno (F41) |
@@ -556,6 +557,7 @@ Despues de cada despliegue, verifica http://manzanillouhnet.somee.com/health.
 | [`docs/DIAGRAMA_BASE_DATOS.md`](docs/DIAGRAMA_BASE_DATOS.md) | Diagrama de la base de datos |
 | [`docs/T19-ALCANCE.md`](docs/T19-ALCANCE.md) | Alcance de reportes, indicadores, emergencias y marketplace |
 | [`docs/F16-MARKETPLACE.md`](docs/F16-MARKETPLACE.md) | Feature #16 Marketplace: PBIs M1–M6, pruebas y revision de seguridad |
+| [`docs/F106-CLINICAS.md`](docs/F106-CLINICAS.md) | Feature #106 Clinicas: busqueda con filtros (#21) y perfil de clinica (#25) |
 | [`docs/CONVENCION-IDENTIFICACION.md`](docs/CONVENCION-IDENTIFICACION.md) | Convención de IDs de work items y mapa de commits ambiguos |
 | [`docs/IMPLEMENTACION-BACKLOG.md`](docs/IMPLEMENTACION-BACKLOG.md) | Estado de implementacion del backlog |
 | [`docs/REVISION-PBIS-SPRINT-2.md`](docs/REVISION-PBIS-SPRINT-2.md) | Revision de PBIs del Sprint 2 |

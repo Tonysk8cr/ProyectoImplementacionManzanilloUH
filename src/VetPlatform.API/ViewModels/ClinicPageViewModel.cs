@@ -8,6 +8,8 @@ public class ClinicPageViewModel
 {
     [Microsoft.AspNetCore.Mvc.ModelBinding.Validation.ValidateNever]
     public ClinicDirectoryDto Clinic { get; set; } = default!;
+    [Microsoft.AspNetCore.Mvc.ModelBinding.Validation.ValidateNever]
+    public ClinicProfileDto Profile { get; set; } = default!;
     public IReadOnlyList<ClinicVeterinarianDto> Veterinarians { get; set; } = Array.Empty<ClinicVeterinarianDto>();
     public IReadOnlyList<AvailabilitySlotDto> Slots { get; set; } = Array.Empty<AvailabilitySlotDto>();
     [Required(ErrorMessage = "Selecciona un veterinario de la clínica.")]

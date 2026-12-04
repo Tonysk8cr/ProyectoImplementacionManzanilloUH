@@ -1,0 +1,99 @@
+name: Pruebas
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Un push nuevo a la misma rama cancela la corrida anterior.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  # Suite completa (servicios + MVC) sobre SQLite en memoria: rápida, corre en cada push.
+  unit:
+    name: Pruebas (SQLite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+          cache: true
+          cache-dependency-path: "**/*.csproj"
+
+      - name: Restaurar
+        run: dotnet restore VetPlatform.sln
+
+      - name: Compilar
+        run: dotnet build VetPlatform.sln --no-restore -c Release
+
+      - name: Probar
+        run: >
+          dotnet test VetPlatform.sln --no-build -c Release
+          --logger "trx;LogFilePrefix=sqlite"
+          --logger "console;verbosity=normal"
+          --results-directory TestResults
+
+      - name: Subir resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-sqlite
+          path: TestResults/*.trx
+
+  # Pruebas de servicios contra SQL Server real: aplica las migraciones (como en Somee),
+  # incluido el SQL propio de cada una (p. ej. el relleno de SearchText con TRANSLATE).
+  sqlserver:
+    name: Pruebas + migraciones (SQL Server)
+    runs-on: ubuntu-latest
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          # Contenedor desechable de CI, no es una credencial real.
+          MSSQL_SA_PASSWORD: "Ci_Pruebas_2026!"
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Ci_Pruebas_2026!' -Q 'SELECT 1' || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      # TestFixture crea una base por clase de pruebas, aplica Migrate() y la borra al final.
+      VETPLATFORM_TEST_SQLSERVER: "Server=localhost,1433;User Id=sa;Password=Ci_Pruebas_2026!;TrustServerCertificate=true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+          cache: true
+          cache-dependency-path: "**/*.csproj"
+
+      - name: Probar contra SQL Server
+        run: >
+          dotnet test tests/VetPlatform.Application.Tests -c Release
+          --logger "trx;LogFilePrefix=sqlserver"
+          --logger "console;verbosity=normal"
+          --results-directory TestResults
+
+      - name: Subir resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-sqlserver
+          path: TestResults/*.trx

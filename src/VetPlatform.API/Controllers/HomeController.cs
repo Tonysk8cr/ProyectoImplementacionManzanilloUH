@@ -14,8 +14,11 @@ public class HomeController : Controller
     /// <summary>Página de error (destino de UseExceptionHandler y de los códigos 4xx/5xx).</summary>
     [AllowAnonymous]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error() => View(new ErrorViewModel
+    public IActionResult Error(int? code)
     {
-        RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier,
-    });
+        // Solo códigos de error reales; sin código (excepción o acceso directo) se trata como 500.
+        var status = code is >= 400 and <= 599 ? code.Value : StatusCodes.Status500InternalServerError;
+        Response.StatusCode = status;
+        return View(new ErrorViewModel { StatusCode = status, RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+    }
 }

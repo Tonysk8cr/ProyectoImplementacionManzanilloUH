@@ -1,19 +1,39 @@
-@model IReadOnlyList<VetPlatform.Application.Features.Organizations.ClinicDirectoryDto>
-@{ ViewData["Title"] = "Clínicas"; }
-<div class="page-header"><div><h1>Clínicas veterinarias</h1><p class="lead">Consulta la información de cada clínica, sus horarios y su agenda según tus permisos.</p></div></div>
-<form class="card" method="get" asp-action="Index"><div class="form-group"><label for="clinic-search">Buscar por nombre o ubicación</label><input id="clinic-search" name="q" type="search" value="@ViewData["Search"]"/></div><button class="btn btn-primary" type="submit">Buscar clínicas</button><a class="btn" asp-action="Index">Ver todas</a></form>
-@if(User.IsInRole("PlatformAdmin")){<div class="action-row"><a class="btn" asp-controller="ClinicAdministration" asp-action="Create">Registrar clínica</a><a class="btn" asp-controller="ClinicAdministration" asp-action="CreateVet">Registrar veterinario</a></div>}
-@if (Model.Count == 0)
+@model ClinicSearchViewModel
+@{ ViewData["Title"] = "Clínicas"; var r = Model.Results; }
+<div class="page-header"><div><h1>Clínicas veterinarias</h1><p class="lead">Busca por nombre o ubicación, por servicio o por clínicas con horarios para reservar.</p></div></div>
+<form class="card clinic-filters" method="get" asp-action="Index" role="search" aria-label="Buscar clínicas">
+    <div class="form-group"><label for="clinic-search">Nombre o ubicación</label><input id="clinic-search" name="q" type="search" maxlength="100" value="@Model.Q" placeholder="Ej. Heredia" autocomplete="off" /></div>
+    <div class="form-group"><label for="clinic-service">Servicio</label><select id="clinic-service" name="service"><option value="">Todos los servicios</option>
+        @foreach (var s in ClinicDisplay.Services) { <option value="@s" selected="@(Model.Service == s)">@s.Name()</option> }</select></div>
+    <div class="form-group clinic-check"><input id="clinic-available" name="disponible" type="checkbox" value="true" checked="@Model.Disponible" /><label for="clinic-available">Solo con horarios disponibles</label></div>
+    <div class="action-row"><button class="btn btn-primary" type="submit">Buscar</button>@if (Model.HasFilters) { <a class="btn" asp-action="Index">Limpiar filtros</a> }</div>
+</form>
+@if (User.IsInRole("PlatformAdmin")) {<div class="action-row"><a class="btn" asp-controller="ClinicAdministration" asp-action="Create">Registrar clínica</a><a class="btn" asp-controller="ClinicAdministration" asp-action="CreateVet">Registrar veterinario</a></div>}
+<p class="results-count" role="status" aria-live="polite">@(r.TotalCount == 1 ? "1 clínica encontrada" : $"{r.TotalCount} clínicas encontradas")</p>
+@if (r.Items.Count == 0)
 {
-    <div class="empty-state"><p>No hay clínicas que coincidan con la búsqueda o con los permisos de tu cuenta. Si formas parte del personal, solicita al administrador la asignación a tu clínica.</p></div>
+    <div class="empty-state"><p><strong>No encontramos clínicas con esos criterios.</strong></p><p>Prueba con otro nombre o ubicación, elige otro servicio o quita el filtro de horarios.</p>
+    @if (Model.HasFilters) { <a class="btn" asp-action="Index">Limpiar filtros</a> }</div>
 }
 else
 {
-    <div class="grid">@foreach (var clinic in Model)
+    <ul class="clinic-results" role="list">@foreach (var c in r.Items)
     {
-        <article class="card"><h2 class="card-title">@clinic.Name</h2><p>@(string.IsNullOrWhiteSpace(clinic.Address) ? "Dirección no registrada" : clinic.Address)</p><p>Teléfono: @(string.IsNullOrWhiteSpace(clinic.Phone) ? "No registrado" : clinic.Phone)</p>
-            <div class="action-row"><a class="btn btn-primary" asp-action="Details" asp-route-id="@clinic.Id">Ver clínica y horarios</a>
-            @if (clinic.CanManageAppointments) { <a class="btn" asp-controller="ClinicAppointments" asp-action="Index" asp-route-clinicId="@clinic.Id">Ver citas</a> }</div>
-        </article>
-    }</div>
+        <li><article class="card clinic-card"><h2 class="card-title">@c.Name</h2>
+            <p class="card-subtitle">@(string.IsNullOrWhiteSpace(c.Address) ? "Ubicación no disponible" : c.Address)</p>
+            @if (c.HasAvailability) { <p><span class="tag tag-ok">Horarios disponibles</span></p> }
+            @if (c.Services.Count > 0) { <ul class="tag-list" aria-label="Servicios">@foreach (var s in c.Services.Take(3)) { <li class="tag">@s.Name()</li> }@if (c.Services.Count > 3) { <li class="tag">+@(c.Services.Count - 3)</li> }</ul> }
+            <div class="action-row"><a class="btn btn-primary" asp-action="Details" asp-route-id="@c.Id" aria-label="Ver perfil de @c.Name">Ver perfil</a>
+            @if (c.CanManageAppointments) { <a class="btn" asp-controller="ClinicAppointments" asp-action="Index" asp-route-clinicId="@c.Id">Ver citas</a> }</div>
+        </article></li>
+    }</ul>
+    @if (Model.TotalPages > 1)
+    {
+        var route = new Dictionary<string, string> { ["q"] = Model.Q ?? "", ["service"] = Model.Service?.ToString() ?? "", ["disponible"] = Model.Disponible ? "true" : "false" };
+        <nav class="pager" aria-label="Paginación">
+            @if (r.Page > 1) { <a class="btn" asp-action="Index" asp-all-route-data="route" asp-route-page="@(r.Page - 1)" rel="prev">Anterior</a> }
+            <span>Página @r.Page de @Model.TotalPages</span>
+            @if (r.Page < Model.TotalPages) { <a class="btn" asp-action="Index" asp-all-route-data="route" asp-route-page="@(r.Page + 1)" rel="next">Siguiente</a> }
+        </nav>
+    }
 }
