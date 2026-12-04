@@ -227,17 +227,24 @@ public class NotificationRepository : BaseRepository<Notification>, INotificatio
 
 public class AuditLogRepository : BaseRepository<AuditLog>, IAuditLogRepository
 {
-    public AuditLogRepository(AppDbContext db) : base(db) { }
+    private readonly AppDbContext _db;
+    public AuditLogRepository(AppDbContext db) : base(db) { _db = db; }
     public async Task<(IReadOnlyList<AuditLog> Items, int TotalCount)> SearchAsync(string? resourceType, string? resourceId,
         DateTimeOffset? from, DateTimeOffset? to, int page, int pageSize, CancellationToken ct = default)
     {
         var q = Set.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(resourceType)) q = q.Where(a => a.ResourceType == resourceType);
         if (!string.IsNullOrWhiteSpace(resourceId)) q = q.Where(a => a.ResourceId == resourceId);
+        // SQLite cannot order/compare DateTimeOffset; SQL Server keeps filtering and paging in SQL.
+        if (_db.Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
+        {
+            var rows = (await q.ToListAsync(ct)).Where(a => (!from.HasValue || a.Timestamp >= from) && (!to.HasValue || a.Timestamp <= to)).ToList();
+            return (rows.OrderByDescending(a => a.Timestamp).ThenBy(a => a.Id).Skip((page - 1) * pageSize).Take(pageSize).ToList(), rows.Count);
+        }
         if (from.HasValue) q = q.Where(a => a.Timestamp >= from);
         if (to.HasValue) q = q.Where(a => a.Timestamp <= to);
         var total = await q.CountAsync(ct);
-        var items = await q.OrderByDescending(a => a.Timestamp).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        var items = await q.OrderByDescending(a => a.Timestamp).ThenBy(a => a.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         return (items, total);
     }
 }

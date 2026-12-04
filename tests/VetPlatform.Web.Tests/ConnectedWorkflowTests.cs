@@ -67,6 +67,10 @@ public class ConnectedWorkflowTests : IClassFixture<VetPlatformWebFactory>
         var attended = await Post(vet, $"/ClinicalCare/Create?petId={petId}", $"/ClinicalCare/Create?petId={petId}", ("AttendedAt", DateTimeOffset.UtcNow.AddMinutes(-10).ToOffset(TimeSpan.FromHours(-6)).ToString("yyyy-MM-ddTHH:mm")), ("Notes", "Atención del flujo"), ("Instructions", "Indicaciones registradas")); Redirected(attended);
         var consultationId = Guid.Parse(attended.Headers.Location!.ToString().Split('/').Last());
         var prescription = $"/ClinicalCare/Prescription?petId={petId}&consultationId={consultationId}";
+        var incomplete = await Post(vet, prescription, prescription, ("Medication", ""), ("Dosage", "Dosis registrada"), ("Route", "Oral"), ("Frequency", "Diaria"), ("DurationDays", "3"));
+        Assert.Equal(HttpStatusCode.OK, incomplete.StatusCode);
+        using (var scope = _factory.Services.CreateScope())
+            Assert.False(await scope.ServiceProvider.GetRequiredService<AppDbContext>().Prescriptions.AnyAsync(p => p.ConsultationId == consultationId));
         Redirected(await Post(vet, prescription, prescription, ("Medication", "Medicamento QA"), ("Dosage", "Dosis registrada"), ("Route", "Vía registrada"), ("Frequency", "Frecuencia registrada"), ("DurationDays", "3")));
         var vaccine = $"/Vaccinations/Create?petId={petId}";
         Redirected(await Post(vet, vaccine, vaccine, ("Vaccine", "Vacuna QA"), ("Batch", "LOTE-QA"), ("AppliedAt", DateTimeOffset.UtcNow.AddMinutes(-10).ToOffset(TimeSpan.FromHours(-6)).ToString("yyyy-MM-ddTHH:mm")), ("NextDoseAt", start.AddDays(30).ToString("yyyy-MM-ddTHH:mm"))));

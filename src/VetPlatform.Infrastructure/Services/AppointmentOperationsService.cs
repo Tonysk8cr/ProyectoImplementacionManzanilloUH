@@ -34,6 +34,8 @@ public class AppointmentOperationsService(AppDbContext db, ICurrentUserService u
         {
             return await uow.ExecuteInTransactionAsync(async () =>
             {
+                var appointment = await db.Appointments.AsNoTracking().FirstAsync(a => a.Id == id, ct);
+                if (appointment.Status == Appointment.Statuses.Cancelled) return Result<bool>.Ok(true);
                 var result = await reminders.CancelAppointmentAsync(id, ct);
                 if (result.Success) await audit.LogAsync(user.UserId!.Value, AuditAction.Update, "Appointment", id.ToString(), null, AuditLog.Results.Allowed, "owner-cancellation", ct);
                 return result;

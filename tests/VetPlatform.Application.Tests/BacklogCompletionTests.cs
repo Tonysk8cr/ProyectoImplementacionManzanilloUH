@@ -45,6 +45,23 @@ public class BacklogCompletionTests : IDisposable
         Assert.Equal(ErrorType.NotFound, (await operations.CancelAsync(id)).ErrorType);
     }
     [Fact]
+    public async Task T16_CA05_Repeated_cancellation_preserves_slot_notifications_and_single_audit()
+    {
+        var (_, id, old, _) = await Book();
+        for (var request = 0; request < 2; request++)
+        {
+            using var scope = _f.NewScope();
+            Assert.True((await _f.Get<IAppointmentOperationsService>(scope).CancelAsync(id)).Success);
+        }
+        using var check = _f.NewScope();
+        var db = _f.Get<AppDbContext>(check);
+        Assert.Equal(Appointment.Statuses.Cancelled, (await db.Appointments.SingleAsync(a => a.Id == id)).Status);
+        Assert.False((await db.AvailabilitySlots.SingleAsync(s => s.Id == old)).IsBooked);
+        Assert.False(await db.Notifications.AnyAsync(n => n.RelatedEntityId == id && n.RelatedEntityType == ReminderService.AppointmentReminder && n.Status == NotificationStatus.Pending));
+        Assert.Equal(1, await db.AuditLogs.CountAsync(a => a.ResourceId == id.ToString() && a.Context == "owner-cancellation"));
+    }
+
+    [Fact]
     public async Task Occupied_reschedule_target_does_not_release_the_existing_reservation()
     {
         var (_, id, old, next) = await Book(); using (var scope = _f.NewScope())

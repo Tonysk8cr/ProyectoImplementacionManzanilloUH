@@ -41,3 +41,7 @@ Se agregaron pruebas de servicios para reprogramación, aislamiento entre propie
 No se abrió navegador durante esta implementación. La aceptación visual y los criterios completos de cada PBI siguen correspondiendo a QA. No se implementaron reportes, indicadores ni nuevas funcionalidades de Marketplace/Emergencias a partir de ítems huérfanos; requieren alcance explícito.
 
 El objetivo de agendar en menos de dos minutos necesita una medición con usuarios. Los correos se excluyeron expresamente y no se necesitan credenciales SMTP.
+
+## Validación T11, T12 y T16–T18 (Sebastián Vega)
+
+La evidencia por criterio, el alcance MVC de recetas, el conjunto de eventos auditables y la definición de permisos del regente están en [VALIDACION-T11-T18.md](VALIDACION-T11-T18.md). Se añadió `/AuditHistory` para administradores, se evitó duplicar la auditoría al repetir una cancelación y se hicieron transaccionales los cambios de regencia con sus notificaciones y auditoría. No requiere migración en Somee. La captura de criterios de T17 sigue pendiente; se documenta y prueba el comportamiento existente de reprogramación.
