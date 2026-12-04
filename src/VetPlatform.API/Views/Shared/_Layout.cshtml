@@ -54,6 +54,7 @@
                     @if (User.IsInRole("PlatformAdmin"))
                     {
                         <a asp-controller="Reports" asp-action="Index" aria-current="@(IsCurrent("Reports") ? "page" : null)">Reportes</a>
+                        <a asp-controller="AuditHistory" asp-action="Index" aria-current="@(IsCurrent("AuditHistory") ? "page" : null)">Auditoría</a>
                         <a asp-controller="StoreAdministration" asp-action="Index" aria-current="@(IsCurrent("StoreAdministration") ? "page" : null)">Tiendas</a>
                     }
                     @if (User.IsInRole("StoreOperator"))

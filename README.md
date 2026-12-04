@@ -442,6 +442,7 @@ Todos los endpoints estan bajo `/api`, intercambian JSON y exigen sesion. Los er
 ### Auditoria
 | Metodo | Ruta | Rol | Descripcion |
 |---|---|---|---|
+| GET | `/AuditHistory?resourceType=&resourceId=&page=` | PlatformAdmin | Historial MVC de operaciones, filtros por recurso y hora de Costa Rica (T12) |
 | GET | `/api/audit?resourceType=&resourceId=&from=&...` | PlatformAdmin | Buscar registros de auditoria (paginado) |
 
 Los cuerpos de los `POST` de creacion corresponden a los commands de `src/VetPlatform.Application/Features/*/*Commands.cs` (por ejemplo `RegisterConsultationCommand`, `BookAppointmentCommand`, `CreateOrderCommand`).

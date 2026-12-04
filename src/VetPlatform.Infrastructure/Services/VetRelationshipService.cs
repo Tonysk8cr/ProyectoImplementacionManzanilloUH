@@ -51,9 +51,9 @@ public class VetRelationshipService : IVetRelationshipService
             await _relationships.AddAsync(r, ct);
             await _notifications.EnqueueAsync(cmd.VetUserId, "Nueva regencia", $"Fue asignado como regente de {pet.Name}.", pet.Id, "Pet", ct);
             await _uow.SaveChangesAsync(ct);
+            await _audit.LogAsync(pet.OwnerId, AuditAction.AccessGranted, "AttendingVetRelationship", r.Id.ToString(), clinic.Id, AuditLog.Results.Allowed, null, ct);
             return r;
         }, ct);
-        await _audit.LogAsync(pet.OwnerId, AuditAction.AccessGranted, "AttendingVetRelationship", rel.Id.ToString(), clinic.Id, AuditLog.Results.Allowed, null, ct);
         return Result<AttendingVetRelationshipDto>.Ok(rel.ToDto());
     }
 
@@ -64,10 +64,14 @@ public class VetRelationshipService : IVetRelationshipService
         if (pet.OwnerId != _user.UserId) return Result<bool>.Forbidden("Solo el tutor puede revocar al regente.");
         var current = await _relationships.GetActiveForPetAsync(pet.Id, ct);
         if (current == null) return Result<bool>.NotFound("No hay regente activo.");
-        current.Revoke(_time.GetUtcNow());
-        await _notifications.EnqueueAsync(current.VetUserId, "Regencia revocada", $"El tutor revocó su regencia de {pet.Name}.", pet.Id, "Pet", ct);
-        await _uow.SaveChangesAsync(ct);
-        await _audit.LogAsync(pet.OwnerId, AuditAction.Delete, "AttendingVetRelationship", current.Id.ToString(), current.ClinicId, AuditLog.Results.Allowed, null, ct);
+        await _uow.ExecuteInTransactionAsync(async () =>
+        {
+            current.Revoke(_time.GetUtcNow());
+            await _notifications.EnqueueAsync(current.VetUserId, "Regencia revocada", $"El tutor revocó su regencia de {pet.Name}.", pet.Id, "Pet", ct);
+            await _uow.SaveChangesAsync(ct);
+            await _audit.LogAsync(pet.OwnerId, AuditAction.Delete, "AttendingVetRelationship", current.Id.ToString(), current.ClinicId, AuditLog.Results.Allowed, null, ct);
+            return true;
+        }, ct);
         return Result<bool>.Ok(true);
     }
 }
