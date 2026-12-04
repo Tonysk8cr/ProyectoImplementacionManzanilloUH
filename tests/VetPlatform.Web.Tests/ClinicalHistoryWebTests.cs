@@ -227,12 +227,17 @@ public class ClinicalHistoryWebTests : IClassFixture<VetPlatformWebFactory>
         var otherVet = await SeedUserAsync(UserRole.AttendingVet);
         var p = await SeedPatientAsync(ownerId, otherVet.Id, $"Ajeno{Guid.NewGuid():N}", (DateTimeOffset.UtcNow, "Notas privadas"));
 
-        var history = await HtmlAsync(client, $"/Pets/Details/{p.PetId}");
-        var detail = await HtmlAsync(client, $"/Pets/{p.PetId}/Consultations/{p.ConsultationIds[0]}");
+        var history = await client.GetAsync($"/Pets/Details/{p.PetId}");
+        var detail = await client.GetAsync($"/Pets/{p.PetId}/Consultations/{p.ConsultationIds[0]}");
 
-        Assert.DoesNotContain("Notas privadas", history);
-        Assert.DoesNotContain("Notas privadas", detail);
-        Assert.Contains("No tiene autorización sobre este expediente.", detail);
+        Assert.Equal(HttpStatusCode.NotFound, history.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, detail.StatusCode);
+        var historyHtml = WebUtility.HtmlDecode(await history.Content.ReadAsStringAsync());
+        var detailHtml = WebUtility.HtmlDecode(await detail.Content.ReadAsStringAsync());
+        Assert.DoesNotContain("Notas privadas", historyHtml);
+        Assert.DoesNotContain("Notas privadas", detailHtml);
+        Assert.Contains("Mascota no encontrada", detailHtml);
+        Assert.Contains("Volver a mis pacientes", detailHtml);
     }
 
     [Fact]

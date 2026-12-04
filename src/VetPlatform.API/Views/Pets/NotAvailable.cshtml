@@ -1,0 +1,19 @@
+@{ ViewData["Title"] = "Mascota no encontrada"; }
+<section class="card empty-state" role="alert">
+    <h1>Mascota no encontrada</h1>
+    <p>Esta mascota no existe o no tienes acceso a su expediente.</p>
+    <div class="action-row">
+        @if (User.IsInRole("AttendingVet"))
+        {
+            <a class="btn btn-primary" asp-action="Patients">Volver a mis pacientes</a>
+        }
+        else if (User.IsInRole("PetOwner"))
+        {
+            <a class="btn btn-primary" asp-action="Index">Volver a mis mascotas</a>
+        }
+        else
+        {
+            <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Volver al inicio</a>
+        }
+    </div>
+</section>

@@ -31,7 +31,7 @@ public static class DependencyInjection
         var connectionString = config.GetConnectionString("DefaultConnection");
         if (string.IsNullOrWhiteSpace(connectionString))
             throw new InvalidOperationException(
-                "Falta ConnectionStrings:DefaultConnection. Configúrela en appsettings.Production.json o en la variable ConnectionStrings__DefaultConnection (ver database/SOMEE.md).");
+                "Falta ConnectionStrings:DefaultConnection. Configúrela en appsettings.Production.json o en la variable ConnectionStrings__DefaultConnection (ver la sección 5 del README).");
         try
         {
             var connection = new SqlConnectionStringBuilder(connectionString);

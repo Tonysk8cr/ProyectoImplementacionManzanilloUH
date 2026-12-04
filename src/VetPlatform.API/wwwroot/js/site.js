@@ -42,3 +42,27 @@ if (navToggle && navMenu) {
     });
     window.matchMedia("(min-width: 992px)").addEventListener("change", (event) => { if (event.matches) setOpen(false); });
 }
+
+// Envío único: un doble clic no debe duplicar registros (consultas, recetas y vacunas no se pueden borrar).
+document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || form.method !== "post" || event.defaultPrevented) return;
+    if (form.dataset.submitting) { event.preventDefault(); return; }
+    // Acciones destructivas (.btn-danger: cancelar, revocar, retirar, suspender): un toque accidental no debe ejecutarlas.
+    const danger = event.submitter?.closest(".btn-danger");
+    if (danger && !window.confirm(`¿Confirmas «${danger.textContent.trim()}»?`)) { event.preventDefault(); return; }
+    form.dataset.submitting = "true";
+    form.setAttribute("aria-busy", "true");
+    // Se deshabilitan después de armar los datos del envío, para no perder el valor del botón presionado.
+    setTimeout(() => form.querySelectorAll("button, input[type='submit']").forEach(control => { control.disabled = true; }));
+});
+
+// Al volver con "Atrás", el navegador puede restaurar la página con los botones aún deshabilitados.
+window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    document.querySelectorAll("form[data-submitting]").forEach(form => {
+        delete form.dataset.submitting;
+        form.removeAttribute("aria-busy");
+        form.querySelectorAll("button, input[type='submit']").forEach(control => { control.disabled = false; });
+    });
+});

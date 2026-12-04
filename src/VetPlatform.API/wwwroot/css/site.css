@@ -272,7 +272,8 @@ h2 {
 .table caption { text-align: left; padding: .8rem 0; font-weight: 600; }
 .table tbody tr:hover { background: #f6faff; }
 .table td:last-child { min-width: 180px; }
-.table th, .table td { overflow-wrap: anywhere; max-width: 320px; }
+/* Sin partir palabras ni montos: en celular la tabla se desplaza dentro de .appointment-table-wrap. */
+.table th, .table td { overflow-wrap: break-word; max-width: 320px; }
 .table th { white-space: nowrap; }
 .status-booked { background: #ebf4ff; color: #234e8a; }
 .status-cancelled { background: #fff0f0; color: #9b2c2c; }

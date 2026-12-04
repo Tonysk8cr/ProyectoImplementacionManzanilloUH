@@ -5,6 +5,24 @@ Profesor: Ing. Edgar Alberto Ugalde Saborio. Estado: en desarrollo academico.
 
 Expediente clinico digital unificado para mascotas: centraliza registros medicos, citas, vacunas, recetas y recordatorios, facilita la continuidad del historial entre clinicas y permite un acceso rapido y controlado en emergencias.
 
+> **Para probar la plataforma a mano** (paso a paso, por rol, con resultados esperados, seguridad y responsive): ver [`GUIA-PRUEBAS-MANUALES.md`](GUIA-PRUEBAS-MANUALES.md).
+
+### Funcionalidades
+| Area | Que permite | Roles |
+|---|---|---|
+| Cuentas | Registro de propietarios, login con limite de intentos, perfil del propietario (cedula, telefono, direccion) | Todos |
+| Mascotas y QR | Registro de mascotas con edad calculada y codigo QR unico (SVG descargable); deteccion de duplicados | PetOwner, AttendingVet |
+| Expediente clinico | Historial ordenado, consultas, recetas, adendas (sin editar ni borrar el original) y vacunas; alta de expediente por el veterinario | AttendingVet (escribe), PetOwner (lee) |
+| Veterinario regente | El dueno asigna, cambia o revoca al regente con consentimiento explicito; un solo regente activo por mascota | PetOwner |
+| Clinicas | Busqueda sin tildes por texto, servicio y horarios disponibles; perfil con contacto, horario, servicios y profesionales; edicion del perfil | Todos / ClinicAdmin |
+| Administracion | Alta de clinicas y veterinarios, integrantes de la clinica, publicacion de horarios | PlatformAdmin, ClinicAdmin |
+| Citas | Agendar por dia y motivo, confirmar, cancelar y reprogramar; agenda de la clinica con cambios de estado y control de concurrencia | PetOwner / personal de clinica |
+| Recordatorios | Recordatorio de cita 24 h antes, cuidados programados y proximas dosis, dentro de la app (sin correo) | PetOwner |
+| Emergencias | Identificar mascota por QR (resumen minimo), acceso temporal con motivo y registro de atencion de urgencia | EmergencyVet |
+| Marketplace | Tiendas, productos, inventario con reservas, pedidos con ciclo de estados y notificaciones | PlatformAdmin, StoreOperator, PetOwner |
+| Reportes | Tablero de indicadores, reporte de atenciones por periodo con exportacion CSV | PlatformAdmin |
+| Auditoria | Historial inmutable de operaciones y accesos denegados, sin datos clinicos ni credenciales | PlatformAdmin |
+
 ## Contenido
 1. [Sitio publicado y URLs](#1-sitio-publicado-y-urls)
 2. [Tecnologias y arquitectura](#2-tecnologias-y-arquitectura)
@@ -77,8 +95,9 @@ tests/
   VetPlatform.Application.Tests   Pruebas de servicios (SQLite en memoria u opcionalmente SQL Server)
   VetPlatform.Web.Tests           Pruebas de integracion web (pipeline MVC completo)
 database/                      Scripts SQL para Somee (esquema, datos de prueba, actualizaciones)
-docs/                          Diagrama de base de datos y documentacion de PBIs
+.github/workflows/tests.yml    Pruebas en cada push y PR (SQLite y SQL Server con migraciones reales)
 .github/workflows/deploy.yml   Pipeline de publicacion a Somee
+GUIA-PRUEBAS-MANUALES.md       Guia de pruebas manuales para el equipo
 ```
 
 Dependencias entre capas: `API -> Infrastructure -> Application -> Domain`. El dominio no depende de nada.
@@ -87,10 +106,11 @@ Dependencias entre capas: `API -> Infrastructure -> Application -> Domain`. El d
 1. Manejo de excepciones: pagina de desarrollador en Development, `/Home/Error` + HSTS en Production.
 2. `ExceptionHandlingMiddleware`: convierte excepciones de `/api` en `ProblemDetails` JSON.
 3. Migraciones al iniciar (solo si `Database:ApplyMigrationsOnStartup = true`).
-4. HTTPS redirection, archivos estaticos, routing.
-5. Autenticacion, `AuditMiddleware` (audita respuestas 401/403), autorizacion.
-6. Ruta MVC por defecto `{controller=Home}/{action=Index}/{id?}` y `GET /health`.
-7. Filtro global `AutoValidateAntiforgeryToken`: todo POST/PUT/DELETE exige token antifalsificacion.
+4. Cabeceras de seguridad (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`).
+5. HTTPS redirection, archivos estaticos, routing y limite de intentos (`credentials`: 10 POST por minuto por IP en login y registro; el exceso recibe 429).
+6. Autenticacion, `AuditMiddleware` (audita respuestas 401/403), autorizacion.
+7. Ruta MVC por defecto `{controller=Home}/{action=Index}/{id?}` y `GET /health`.
+8. Filtro global `AutoValidateAntiforgeryToken`: todo POST/PUT/DELETE exige token antifalsificacion.
 
 ---
 
@@ -189,6 +209,7 @@ Ubicadas en `src/VetPlatform.Infrastructure/Data/Migrations`:
 | `20261114112328_PetReminders` | Campos de recordatorios en notificaciones |
 | `20261114113712_AppointmentReason` | Motivo de la cita |
 | `20261201022240_VaccinationRecords` | Tabla de vacunas |
+| `20261203153314_ClinicProfile` | Horario (`ClinicOpeningHours`), servicios (`ClinicServiceOfferings`), correo y `SearchText` normalizado de la clinica; rellena `SearchText` de las clinicas existentes |
 
 ### 6.2 LocalDB (desarrollo individual)
 Sin User Secrets configurados:
@@ -207,6 +228,8 @@ La base de Somee la administra Anthony mediante scripts SQL. No es necesario eje
 | `TestObjects.sql` | Datos de prueba: 9 cuentas `@vetdemo.test` (incluye operador de tienda), una tienda con 4 productos, una clinica, mascotas, consultas, recetas y adenda. Idempotente |
 | `PBI05_Citas.sql` | Actualizacion aditiva: motivo de cita y campos de recordatorio |
 | `BacklogCompletion.sql` | Actualizacion aditiva: tabla de vacunas y columnas restantes del backlog |
+| `ResetAdminPassword.sql` | Pone la contrasena `test123` a `admin@vetdemo.test` (solo cuentas de prueba) |
+| `RepairMojibake.sql` | Repara tildes danadas por cargar un script como ANSI |
 
 Comprobar el esquema contra las migraciones (con User Secrets apuntando a Somee):
 ```powershell
@@ -220,7 +243,46 @@ dotnet ef migrations add <Nombre> -p src/VetPlatform.Infrastructure -s src/VetPl
 ```
 La prueba `Migrations_snapshot_matches_the_current_model` falla si se cambia una entidad sin crear su migracion.
 
-El diagrama de la base esta en [`docs/DIAGRAMA_BASE_DATOS.md`](docs/DIAGRAMA_BASE_DATOS.md).
+### 6.5 Diagrama de la base de datos
+Linea continua (`||--o{`): llave foranea real en SQL Server. Linea punteada (`||..o{`): referencia logica (columna `Guid` sin restriccion en la base; la integridad la controlan los servicios). Todas las tablas tienen `Id` (uniqueidentifier) e `IsDeleted` (borrado logico).
+
+```mermaid
+erDiagram
+    Users ||--o{ UserRoleAssignments : "UserId (FK)"
+    Users ||..o| OwnerProfiles : "UserId"
+    Users ||..o{ Pets : "OwnerId"
+    Pets ||--|| ClinicalRecords : "PetId (FK)"
+    ClinicalRecords ||--o{ Consultations : "ClinicalRecordId (FK)"
+    Consultations ||--o{ Addenda : "ConsultationId (FK)"
+    Consultations ||--o{ Prescriptions : "ConsultationId (FK)"
+    Prescriptions ||--o{ PrescriptionAddenda : "PrescriptionId (FK)"
+    Pets ||..o{ Vaccinations : "PetId"
+    Pets ||..o{ AttendingVetRelationships : "PetId"
+    Users ||..o{ AttendingVetRelationships : "VetUserId"
+    Clinics ||--o{ ClinicMembers : "ClinicId (FK)"
+    Clinics ||--o{ ClinicOpeningHours : "ClinicId (FK)"
+    Clinics ||--o{ ClinicServiceOfferings : "ClinicId (FK)"
+    Clinics ||..o{ AvailabilitySlots : "ClinicId"
+    AvailabilitySlots ||..o| Appointments : "SlotId"
+    Pets ||..o{ Appointments : "PetId"
+    Pets ||..o{ EmergencyAccesses : "PetId"
+    EmergencyAccesses ||..o{ EmergencyAttendances : "EmergencyAccessId"
+    Users ||..o{ Stores : "OperatorUserId"
+    Stores ||..o{ Products : "StoreId"
+    Products ||..o{ InventoryMovements : "ProductId"
+    Stores ||..o{ Orders : "StoreId"
+    Orders ||--o{ OrderItems : "OrderId (FK)"
+    Users ||..o{ Notifications : "RecipientUserId"
+    Users ||..o{ AuditLogs : "ActorUserId"
+```
+
+Reglas que el diagrama no muestra:
+- **Un solo regente activo por mascota:** indice unico filtrado `[IsActive] = 1` en `AttendingVetRelationships.PetId`.
+- **Una sola cita activa por horario:** indice unico filtrado `[Status] = 'Booked'` en `Appointments.SlotId`.
+- **Un expediente por mascota:** indice unico en `ClinicalRecords.PetId`.
+- **Cedula y perfil unicos** entre los no eliminados (indices filtrados en `OwnerProfiles`); correo unico en `Users`.
+- **Registros inmutables:** `Consultations`, `Prescriptions`, `Addenda`, `PrescriptionAddenda`, `EmergencyAttendances`, `Vaccinations` y `AuditLogs` no admiten `UPDATE` ni `DELETE` desde la aplicacion.
+- **Concurrencia optimista:** `Products.Version` y `AvailabilitySlots.Version`.
 
 ---
 
@@ -311,7 +373,7 @@ Todas las paginas exigen sesion salvo las marcadas como publicas. Las rutas sigu
 | GET | `/Pets` | Mis mascotas |
 | GET/POST | `/Pets/Create` | Registrar mascota |
 | GET | `/Pets/Details/{id}` | Ficha, edad, QR e historial clinico |
-| GET | `/Pets/{id}/qr` | Imagen PNG del codigo QR |
+| GET | `/Pets/{id}/qr` | Imagen SVG del codigo QR |
 | GET | `/Pets/{id}/Consultations/{consultationId}` | Detalle de una consulta |
 | GET | `/Vaccinations?petId={id}` | Vacunas de la mascota |
 | GET | `/PetVet?petId={id}` | Veterinario regente de la mascota |
@@ -359,11 +421,12 @@ Todas las paginas exigen sesion salvo las marcadas como publicas. Las rutas sigu
 | POST | `/ClinicAdministration/AddMember` | PlatformAdmin, ClinicAdmin | Agregar miembro |
 | POST | `/ClinicAdministration/RemoveMember` | PlatformAdmin, ClinicAdmin | Quitar miembro |
 
-### Marketplace (Feature #16, ver [`docs/F16-MARKETPLACE.md`](docs/F16-MARKETPLACE.md))
+### Marketplace (Feature #16)
 | Metodo | Ruta | Rol | Descripcion |
 |---|---|---|---|
 | GET | `/StoreAdministration` | PlatformAdmin | Tiendas registradas; suspender o reactivar (M1) |
 | GET/POST | `/StoreAdministration/Create` | PlatformAdmin | Crear tienda y la cuenta de su operador (M1) |
+| POST | `/StoreAdministration/SetStatus/{id}` | PlatformAdmin | Suspender o reactivar una tienda (M1) |
 | GET | `/StoreManagement` | StoreOperator | Mis tiendas (redirige a la tienda si solo hay una) |
 | GET | `/StoreManagement/Products?storeId={id}` | StoreOperator | Productos con stock en bodega, reservado y disponible (M2) |
 | GET/POST | `/StoreManagement/CreateProduct?storeId={id}`, `/StoreManagement/EditProduct/{id}` | StoreOperator | Crear o editar producto (M2) |
@@ -458,8 +521,10 @@ Las pruebas no usan Somee: las de servicios corren en SQLite en memoria y las we
 
 | Proyecto | Tipo | Resultado esperado |
 |---|---|---|
-| `tests/VetPlatform.Application.Tests` | Pruebas de servicios: clinico, emergencias, agenda, recordatorios, marketplace, registro de propietarios, migraciones | `Passed! - Failed: 0, Passed: 141` |
-| `tests/VetPlatform.Web.Tests` | Integracion web: navegacion, flujos completos, citas, historial clinico, urgencias, reportes, marketplace, health check | `Passed! - Failed: 0, Passed: 96` |
+| `tests/VetPlatform.Application.Tests` | Pruebas de servicios: clinico, emergencias, agenda, recordatorios, marketplace, clinicas, auditoria, regencia, registro de propietarios, migraciones | `Passed! - Failed: 0, Passed: 187` |
+| `tests/VetPlatform.Web.Tests` | Integracion web: navegacion, flujos completos, citas, historial clinico, urgencias, reportes, marketplace, clinicas, seguridad (doble envio, limite de intentos, cabeceras), paginas de error, health check | `Passed! - Failed: 0, Passed: 136` |
+
+Los nombres de las pruebas siguen los criterios de aceptacion (`CA01_...`, `M4_...`, `T16_CA05_...`), asi que filtrar por el ID del PBI muestra su evidencia.
 
 Filtrar por grupo:
 ```powershell
@@ -474,6 +539,10 @@ dotnet test tests/VetPlatform.Application.Tests
 Remove-Item Env:VETPLATFORM_TEST_SQLSERVER
 ```
 No apuntes esta variable a Somee: las pruebas crean y borran bases.
+
+**Integracion continua:** [`.github/workflows/tests.yml`](.github/workflows/tests.yml) corre en cada push y en cada PR a `main`: la suite completa sobre SQLite y la de servicios sobre SQL Server 2022 (contenedor) aplicando las migraciones reales. Los `.trx` quedan como artefactos.
+
+Pruebas manuales: [`GUIA-PRUEBAS-MANUALES.md`](GUIA-PRUEBAS-MANUALES.md).
 
 ---
 
@@ -546,7 +615,26 @@ Despues de cada despliegue, verifica http://manzanillouhnet.somee.com/health.
 - **Stock y agenda:** tokens de concurrencia optimista (`Version`) y transacciones explicitas.
 - **Borrado logico:** las entidades usan `IsDeleted`; el perfil de propietario se elimina de forma logica.
 - **Auditoria:** solo metadatos, nunca contenido clinico; los 401 y 403 se auditan automaticamente.
-- **Notificaciones:** un servicio en segundo plano (`NotificationDispatcherHostedService`) despacha recordatorios pendientes.
+- **Notificaciones:** un servicio en segundo plano (`NotificationDispatcherHostedService`) revisa la cola cada 30 segundos, con 5 intentos como maximo. El proveedor actual (`LoggingNotificationSender`) entrega dentro de la app; para correo o SMS hay que implementar `INotificationSender`.
+- **Hora de Costa Rica:** fechas guardadas en UTC y mostradas en UTC-6; los filtros por dia usan el dia local.
+- **Envio unico:** `site.js` bloquea el segundo envio de un formulario POST (doble clic). Los botones `.btn-danger` (cancelar cita o pedido, revocar regente, retirar integrante, suspender tienda) piden confirmacion antes de enviar. Ademas, en el servidor: clave de idempotencia en pedidos, indice unico por horario en citas, correo unico en registro y deteccion de mascotas duplicadas.
+- **Seguridad web:** sin SQL armado a mano (solo EF Core parametrizado), Razor codifica toda la salida, antiforgery global, `[Bind]` explicito en cada formulario, limite de intentos en login y registro, cabeceras anti-clickjacking y retorno de login solo a URLs locales. Una mascota ajena o inexistente responde el mismo 404 ("Mascota no encontrada"), sin revelar cuales existen.
+
+### Reglas de negocio principales
+- **Citas:** solo horarios futuros, libres, de clinicas activas y veterinarios con membresia vigente. Reprogramar conserva el id de la cita, libera el horario anterior y reemplaza los recordatorios en una transaccion. La agenda permite Completada/Ausente solo desde la hora de inicio.
+- **Regencia:** el dueno asigna con consentimiento explicito un veterinario verificado de una clinica activa. Cambiar o revocar quita el acceso anterior sin borrar historial.
+- **Expediente:** misma mascota = mismo dueno, nombre y especie (sin distinguir mayusculas ni espacios). El veterinario solo crea expedientes si esta verificado, activo y es miembro de una clinica activa.
+- **Emergencias:** el QR solo revela un resumen minimo. El acceso temporal exige motivo (10+ caracteres), dura `EmergencyAccess:DefaultExpiryMinutes` (120) y notifica al dueno; la atencion notifica al dueno y al regente.
+- **Marketplace:** el pedido reserva stock (todo o nada) con precios tomados de la base. Estados: Pendiente → Aceptado → En preparacion → Entregado; Rechazado solo desde Pendiente y con motivo; el comprador cancela solo si esta Pendiente. Entregar descuenta de bodega. Montos en colones.
+- **Reportes:** "atencion" = consulta confirmada o atencion de urgencia; citas atendidas = `Completed`, pendientes = `Booked`. El CSV neutraliza formulas.
+
+### Limites conocidos
+- Un tramo de horario por dia en el perfil de la clinica (sin horarios partidos); "cercanos" se resuelve por texto, sin geolocalizacion.
+- Dos altas de expediente identicas y simultaneas podrian saltarse la deteccion de duplicados (`shortcut:` en `ClinicalService`); la solucion seria un indice unico filtrado `(OwnerId, Name, Species)`.
+- Un propietario puede reservar stock con pedidos pendientes hasta que el operador los rechace.
+- Consultas, recetas, adendas y vacunas no tienen clave de idempotencia en el servidor: el doble clic se frena en el navegador, pero un reenvio manual del formulario crearia un duplicado.
+- En celular, las tablas anchas (agenda de la clinica, productos, auditoria) se desplazan dentro de su recuadro; no tienen version en tarjetas.
+- Algunos controladores MVC (`AppointmentsController`, `ClinicAdministrationController`, `PetVetController`) consultan `AppDbContext` directamente en vez de pasar por un servicio de Application.
 
 ---
 
@@ -554,18 +642,10 @@ Despues de cada despliegue, verifica http://manzanillouhnet.somee.com/health.
 
 | Archivo | Contenido |
 |---|---|
-| [`proyecto_de_implementaci_n_sprint_1.md`](proyecto_de_implementaci_n_sprint_1.md) | Enunciado del Sprint 1 del curso |
-| [`docs/DIAGRAMA_BASE_DATOS.md`](docs/DIAGRAMA_BASE_DATOS.md) | Diagrama de la base de datos |
-| [`docs/T19-ALCANCE.md`](docs/T19-ALCANCE.md) | Alcance de reportes, indicadores, emergencias y marketplace |
-| [`docs/F16-MARKETPLACE.md`](docs/F16-MARKETPLACE.md) | Feature #16 Marketplace: PBIs M1–M6, pruebas y revision de seguridad |
-| [`docs/F106-CLINICAS.md`](docs/F106-CLINICAS.md) | Feature #106 Clinicas: busqueda con filtros (#21) y perfil de clinica (#25) |
-| [`docs/CONVENCION-IDENTIFICACION.md`](docs/CONVENCION-IDENTIFICACION.md) | Convención de IDs de work items y mapa de commits ambiguos |
-| [`docs/IMPLEMENTACION-BACKLOG.md`](docs/IMPLEMENTACION-BACKLOG.md) | Estado de implementacion del backlog |
-| [`docs/REVISION-PBIS-SPRINT-2.md`](docs/REVISION-PBIS-SPRINT-2.md) | Revision de PBIs del Sprint 2 |
-| [`docs/PBI-05-GestionCitas.md`](docs/PBI-05-GestionCitas.md) | PBI-05: gestion de citas |
-| [`docs/PBI08-verificacion.md`](docs/PBI08-verificacion.md) | PBI-08: verificacion |
-| [`docs/PBI-16.md`](docs/PBI-16.md) | PBI-16 |
-| [`docs/PBI-17.md`](docs/PBI-17.md) | PBI-17 |
+| [`GUIA-PRUEBAS-MANUALES.md`](GUIA-PRUEBAS-MANUALES.md) | Pruebas manuales paso a paso por rol, seguridad, responsive y accesibilidad |
+| [`database/`](database) | Scripts SQL de esquema, datos de prueba y actualizaciones de Somee (ver seccion 6.3) |
+
+**Convencion de commits:** el identificador oficial de un work item es su ID de Azure Boards. Todo commit y PR lo referencia con `AB#N` (por ejemplo `AB#22 agrega gestion de citas`), porque los titulos `PBI-NN` se repiten entre series del tablero.
 
 ---
 

@@ -47,6 +47,10 @@ public class T12AuditWebTests(VetPlatformWebFactory factory) : IClassFixture<Vet
         Assert.Contains("Permitido", html);
         Assert.DoesNotContain("PRIVATE-CONTEXT-MARKER", html);
         Assert.DoesNotContain("Secreta1", html);
+        // Bug (prueba móvil 2026-12-03): "table-responsive" no existe en site.css; la tabla desbordaba a 618 px en 394 px.
+        Assert.Contains("class=\"appointment-table-wrap\"", html);
+        Assert.Contains("class=\"form-group\"", html);
+        Assert.DoesNotContain("table-responsive", html);
         var empty = WebUtility.HtmlDecode(await client.GetStringAsync($"/AuditHistory?resourceId={Guid.NewGuid()}"));
         Assert.Contains("No hay operaciones", empty);
     }

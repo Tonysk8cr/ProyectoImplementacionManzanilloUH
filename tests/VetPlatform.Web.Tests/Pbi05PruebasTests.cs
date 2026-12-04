@@ -37,9 +37,9 @@ public class Pbi05PruebasTests : IClassFixture<VetPlatformWebFactory>
     {
         using var client = await RegisterAndLoginAsync(_factory);
         var response = await client.GetAsync($"/Pets/Details/{Guid.NewGuid()}");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
-        Assert.Contains("Mascota no encontrada.", html);
-        Assert.Contains("validation-summary-errors", html);
+        Assert.Contains("Mascota no encontrada", html);
+        Assert.Contains("Volver a mis mascotas", html);
     }
 }

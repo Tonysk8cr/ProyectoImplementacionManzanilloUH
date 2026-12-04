@@ -1,14 +1,15 @@
 @model VetPlatform.Application.Common.PagedResult<VetPlatform.Application.Features.Audit.AuditLogDto>
 @{ ViewData["Title"] = "Historial de auditoría"; }
-<h1>Historial de auditoría</h1>
-<p>Operaciones registradas por usuario, fecha y recurso. Horas de Costa Rica (UTC-6).</p>
-<form method="get" class="form-card">
-    <label for="resourceType">Tipo de recurso</label>
-    <input id="resourceType" name="resourceType" maxlength="100" value="@ViewData["ResourceType"]" />
-    <label for="resourceId">Identificador del recurso</label>
-    <input id="resourceId" name="resourceId" maxlength="100" value="@ViewData["ResourceId"]" />
-    <button class="btn btn-primary" type="submit">Buscar</button>
-    <a asp-action="Index">Limpiar filtros</a>
+<div class="page-header"><div><h1>Historial de auditoría</h1><p class="lead">Operaciones registradas por usuario, fecha y recurso. Horas de Costa Rica (UTC-6).</p></div></div>
+<form method="get" class="card">
+    <div class="grid">
+        <div class="form-group"><label for="resourceType">Tipo de recurso</label><input id="resourceType" name="resourceType" maxlength="100" value="@ViewData["ResourceType"]" /></div>
+        <div class="form-group"><label for="resourceId">Identificador del recurso</label><input id="resourceId" name="resourceId" maxlength="100" value="@ViewData["ResourceId"]" /></div>
+    </div>
+    <div class="action-row">
+        <button class="btn btn-primary" type="submit">Buscar</button>
+        <a class="btn" asp-action="Index">Limpiar filtros</a>
+    </div>
 </form>
 <p role="status">@Model.TotalCount registro(s) encontrado(s).</p>
 @if (Model.Items.Count == 0)
@@ -17,8 +18,8 @@
 }
 else
 {
-    <div class="table-responsive">
-    <table>
+    <div class="appointment-table-wrap">
+    <table class="table">
         <caption>Operaciones auditadas</caption>
         <thead><tr><th scope="col">Fecha y hora</th><th scope="col">Usuario</th><th scope="col">Acción</th><th scope="col">Recurso</th><th scope="col">Identificador</th><th scope="col">Resultado</th></tr></thead>
         <tbody>
@@ -30,13 +31,13 @@ else
     </table>
     </div>
 }
-<nav aria-label="Páginas de auditoría">
+<nav class="action-row" aria-label="Páginas de auditoría">
 @if (Model.Page > 1)
 {
-    <a asp-action="Index" asp-route-page="@(Model.Page - 1)" asp-route-resourceType="@ViewData["ResourceType"]" asp-route-resourceId="@ViewData["ResourceId"]">Anterior</a>
+    <a class="btn" asp-action="Index" asp-route-page="@(Model.Page - 1)" asp-route-resourceType="@ViewData["ResourceType"]" asp-route-resourceId="@ViewData["ResourceId"]">Anterior</a>
 }
 @if ((long)Model.Page * Model.PageSize < Model.TotalCount)
 {
-    <a asp-action="Index" asp-route-page="@(Model.Page + 1)" asp-route-resourceType="@ViewData["ResourceType"]" asp-route-resourceId="@ViewData["ResourceId"]">Siguiente</a>
+    <a class="btn" asp-action="Index" asp-route-page="@(Model.Page + 1)" asp-route-resourceType="@ViewData["ResourceType"]" asp-route-resourceId="@ViewData["ResourceId"]">Siguiente</a>
 }
 </nav>

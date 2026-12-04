@@ -100,7 +100,11 @@ public class F16MarketplaceServiceTests : IDisposable
         var (_, op, store) = await StoreAsync();
         var intruder = await _f.SeedUserAsync(UserRole.StoreOperator);
 
-        (await As(op, Op, s => s.CreateProductAsync(new(store, "Collar", null, 0m)))).ErrorType.Should().Be(ErrorType.Validation);
+        var zero = await As(op, Op, s => s.CreateProductAsync(new(store, "Collar", null, 0m)));
+        zero.ErrorType.Should().Be(ErrorType.Validation);
+        // Bug (prueba móvil 2026-12-03): el mensaje salía en formato inglés ("₡9,999,999.00") y la pantalla usa es-CR.
+        var crc = System.Globalization.CultureInfo.GetCultureInfo("es-CR");
+        zero.Errors.Should().ContainSingle().Which.Should().Contain("₡" + 9_999_999m.ToString("N2", crc)).And.Contain("₡" + 0.01m.ToString("N2", crc));
         (await As(op, Op, s => s.CreateProductAsync(new(store, "Collar", null, 10_000_000m)))).ErrorType.Should().Be(ErrorType.Validation);
         (await As(op, Op, s => s.CreateProductAsync(new(store, " ", null, 10m)))).ErrorType.Should().Be(ErrorType.Validation);
         (await As(op, Op, s => s.CreateProductAsync(new(store, "Collar", new string('d', 2001), 10m)))).ErrorType.Should().Be(ErrorType.Validation);
