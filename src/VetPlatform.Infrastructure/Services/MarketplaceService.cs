@@ -109,7 +109,8 @@ public class MarketplaceService : IMarketplaceService
         if ((description ?? "").Length > MarketplaceLimits.MaxDescription)
             return $"La descripción admite máximo {MarketplaceLimits.MaxDescription} caracteres.";
         if (price < (decimal)MarketplaceLimits.MinPrice || price > (decimal)MarketplaceLimits.MaxPrice)
-            return $"El precio debe estar entre ₡{MarketplaceLimits.MinPrice:N2} y ₡{MarketplaceLimits.MaxPrice:N2}.";
+            return string.Create(System.Globalization.CultureInfo.GetCultureInfo("es-CR"), // mismo formato que los montos en pantalla
+                $"El precio debe estar entre ₡{MarketplaceLimits.MinPrice:N2} y ₡{MarketplaceLimits.MaxPrice:N2}.");
         return null;
     }
 

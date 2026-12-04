@@ -81,11 +81,7 @@ public class PetsController : MvcControllerBase
     {
         var petResult = await _clinical.GetPetAsync(id, ct);
         var pet = petResult.Value;
-        if (!petResult.Success || pet is null)
-        {
-            AddErrors(petResult);
-            return View("Index", Array.Empty<PetDto>());
-        }
+        if (!petResult.Success || pet is null) return NotAvailable();
 
         var historyResult = await _clinical.GetHistoryAsync(id, ct);
 
@@ -166,11 +162,7 @@ public class PetsController : MvcControllerBase
     {
         var petResult = await _clinical.GetPetAsync(id, ct);
         var pet = petResult.Value;
-        if (!petResult.Success || pet is null)
-        {
-            AddErrors(petResult);
-            return View("Index", Array.Empty<PetDto>());
-        }
+        if (!petResult.Success || pet is null) return NotAvailable();
 
         var result = await _clinical.GetPetConsultationAsync(id, consultationId, ct);
         if (!result.Success)
@@ -179,5 +171,12 @@ public class PetsController : MvcControllerBase
         }
 
         return View(new ConsultationDetailsViewModel { Pet = pet, Consultation = result.Value });
+    }
+
+    /// <summary>Inexistente o ajena: mismo 404 y mismo mensaje, para no revelar qué mascotas existen.</summary>
+    private ViewResult NotAvailable()
+    {
+        Response.StatusCode = StatusCodes.Status404NotFound;
+        return View("NotAvailable");
     }
 }

@@ -13,6 +13,7 @@ public class HomeController : Controller
 
     /// <summary>Página de error (destino de UseExceptionHandler y de los códigos 4xx/5xx).</summary>
     [AllowAnonymous]
+    [IgnoreAntiforgeryToken] // se re-ejecuta con el método original: un error en un POST no debe volverse 400
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error(int? code)
     {

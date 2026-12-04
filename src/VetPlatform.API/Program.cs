@@ -1,4 +1,6 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using VetPlatform.API.Middleware;
 using VetPlatform.Application;
@@ -13,6 +15,15 @@ builder.Services.AddInfrastructure(builder.Configuration); // DbContext, reposit
 builder.Services.AddControllersWithViews(options =>
     // Protege todas las peticiones POST/PUT/DELETE contra falsificación de solicitudes.
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+
+// Frena la fuerza bruta en login y registro: 10 intentos por minuto por IP; el exceso recibe 429.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("credentials", ctx => ctx.Connection.RemoteIpAddress is { } ip
+        ? RateLimitPartition.GetFixedWindowLimiter(ip.ToString(), _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) })
+        : RateLimitPartition.GetNoLimiter("sin-ip")); // solo el servidor de pruebas llega sin IP
+});
 
 var app = builder.Build();
 
@@ -40,9 +51,19 @@ if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
 }
 
+// Cabeceras de seguridad: sin incrustar el sitio en iframes ajenos (clickjacking) ni adivinar tipos MIME.
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    ctx.Response.Headers["X-Frame-Options"] = "DENY";
+    ctx.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    await next();
+});
+
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseMiddleware<AuditMiddleware>(); // Audita respuestas 401/403 (solo ruta, nunca cuerpos).

@@ -167,8 +167,9 @@ public class EmergencyCareWebTests : IClassFixture<VetPlatformWebFactory>
             var page = WebUtility.HtmlDecode(await client.GetStringAsync(url));
             Assert.Contains("ya no está vigente", page);
             Assert.DoesNotContain("Registrar atención</button>", page);
-            var details = WebUtility.HtmlDecode(await client.GetStringAsync($"/Pets/Details/{pet.Id}"));
-            Assert.DoesNotContain("NOTA-CLINICA-PRIVADA", details);
+            var expiredRead = await client.GetAsync($"/Pets/Details/{pet.Id}");
+            Assert.Equal(HttpStatusCode.NotFound, expiredRead.StatusCode);
+            Assert.DoesNotContain("NOTA-CLINICA-PRIVADA", WebUtility.HtmlDecode(await expiredRead.Content.ReadAsStringAsync()));
 
             var (token, _) = await WebTestHelpers.GetFormAsync(client, "/EmergencyCare");
             var post = await client.PostAsync(url, WebTestHelpers.Form(token,

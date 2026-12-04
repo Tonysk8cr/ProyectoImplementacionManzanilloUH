@@ -50,6 +50,17 @@ public class F106RegressionWebTests : IClassFixture<VetPlatformWebFactory>
         Assert.Contains(".empty-state .action-row { justify-content: center; }", await Asset("/css/site.css"));
     }
 
+    /// <summary>Bug (prueba móvil 2026-12-03): en 394 px las tablas partían palabras y montos ("aglomer|ante", "₡8 90|0,50").
+    /// Las celdas solo cortan palabras que no caben solas; la tabla se desplaza dentro de su contenedor.</summary>
+    [Fact]
+    public async Task Css_tablas_no_parten_palabras_ni_montos()
+    {
+        var css = await Asset("/css/site.css");
+        Assert.Contains(".table th, .table td { overflow-wrap: break-word;", css);
+        Assert.DoesNotMatch(new Regex(@"\.table t[hd][^{]*\{[^}]*overflow-wrap: anywhere"), css);
+        Assert.Contains(".appointment-table-wrap { overflow-x: auto; }", css);
+    }
+
     /// <summary>Bug potencial: menú abierto que queda trabado al pasar a escritorio; Escape debe cerrarlo y devolver el foco.</summary>
     [Fact]
     public async Task Js_menu_se_cierra_con_escape_y_al_pasar_a_escritorio()

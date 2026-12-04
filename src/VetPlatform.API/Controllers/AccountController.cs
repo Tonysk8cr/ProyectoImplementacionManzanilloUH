@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using VetPlatform.API.ViewModels;
 using VetPlatform.Application.Features.Identity;
 using VetPlatform.Application.Features.Owners;
@@ -43,6 +44,7 @@ public class AccountController : MvcControllerBase
     [HttpPost]
     [ValidateAntiForgeryToken]
     [AllowAnonymous]
+    [EnableRateLimiting("credentials")]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
         if (!ModelState.IsValid)
@@ -89,6 +91,7 @@ public class AccountController : MvcControllerBase
     [HttpPost]
     [ValidateAntiForgeryToken]
     [AllowAnonymous]
+    [EnableRateLimiting("credentials")]
     public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
     {
         var requestedUrl = returnUrl ?? model.ReturnUrl;
